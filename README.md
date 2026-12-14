@@ -36,3 +36,18 @@
 - **P4 忠于原画长钟形裙与 Contrapposto 站姿**：左右腿靴互换实现 ~10° 自然外八，左支撑腿 2-DOF IK 锁地（中立 `Foot Lift: 0.0px`）、右放松腿微屈膝承重分配，配合 `0.25H` 裙摆 AO 带、双层接触影与地面倒影。
 - **P5 G² 曲率连续 RMF 触手 + 手绘展开贴图**：通过距离变换中轴线将手绘 `tentacleL.png` 用 `cv2.remap` 展开为 `1024×160` 真实手绘带状纹理；缠腿段紧贴 64 行腿廓，自由段经 `smootherstep` 曲率积分平滑过渡至向外向上对数螺旋卷梢，并以双反射旋转最小化标架（RMF）彻底消除扭转翻面；背后触手采用 7 骨行波 FFD 摆动。
 - **P6 二次元待机表演**：3.6s 呼吸周期（胸腔 +1.2%、肩 +1px、头滞后 0.15s）、离散眨眼状态机（含 22% 偶发双眨）、视线抢先头部 ~100ms 预备追踪及 Lissajous 8 字微动。
+
+---
+
+## 独立路线：NB3 同画布逐层 Live2D 管线（Crimson Moon Vampire）
+
+与 3D 路线及 3×3 拆件表路线相互独立，采用「Nano Banana (`nb3`) 同画布 `1344×756` 绿幕逐层拆图 → 数学闭式去绿反混合与眼部解剖拆层 → WebGL2 实时工作台 + 1080p/60fps 无缝循环 MP4」纯 2D 管线：
+
+- **离线单文件 WebGL2 交互工作台**：[`vampire_live2d_real.html`](./vampire_live2d_real.html)（`0.99 MB`，13 层独立 RGBA 内嵌 WebP，支持 8s 无缝循环、鼠标追踪、手动眨眼、13 层显隐检视、网格线框与 WebM 录制）
+- **8 秒 1080p/60fps 无缝循环 MP4**：[`assets/nb3_test/vampire_live2d_8s_1080p60.mp4`](./assets/nb3_test/vampire_live2d_8s_1080p60.mp4)
+- **可复现管线脚本**：
+  ```bash
+  .venv/bin/python extract_vampire_layers.py   # 同画布闭式去绿抠图、眼部/领口拆层与对齐质检
+  .venv/bin/python build_vampire_studio.py     # 打包单文件离线 WebGL2 工作台 vampire_live2d_real.html
+  .venv/bin/python render_vampire_mp4.py       # 渲染 8s 1080p/60fps 无缝循环 MP4 与关键帧质检图
+  ```

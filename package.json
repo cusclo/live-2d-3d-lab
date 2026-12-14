@@ -1,0 +1,14 @@
+{
+  "name": "live2d",
+  "version": "1.0.0",
+  "description": "基于「原画自动注册布局（P0） + 局部解剖拆层与手绘触手展开（P1–P5） + WebGL2 二次元动画引擎（P6）」打造的离线单文件 2.5D Live2D 角色工作台。",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

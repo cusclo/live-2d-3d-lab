@@ -1,0 +1,3930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Starry Gothic Live2D 2.5D Studio — WebGL2 ArtMesh Workbench</title>
+<style>
+  :root {
+    --bg-0: #0b0d14;
+    --bg-1: #121521;
+    --bg-2: #181c2b;
+    --bg-3: #22273c;
+    --border: #282f47;
+    --border-hi: #3e486e;
+    --text-0: #eef1fa;
+    --text-1: #aeb7d1;
+    --text-2: #7680a0;
+    --accent: #9b87f5;
+    --accent-2: #c4a7ff;
+    --accent-dim: rgba(155, 135, 245, 0.16);
+    --gold: #f5c96b;
+    --cyan: #5eead4;
+    --rose: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-0); color: var(--text-0); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", sans-serif; font-size: 12px; -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; }
+
+  /* Top Toolbar */
+  #topbar {
+    height: 46px; flex-shrink: 0; background: var(--bg-1); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 6px; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f5c96b, #9b87f5 65%, #5b3fd6); box-shadow: 0 0 10px rgba(155,135,245,0.75); }
+  .brand-title { font-weight: 700; font-size: 12.5px; letter-spacing: 0.2px; background: linear-gradient(90deg, #e7e0ff, #c4a7ff 55%, #f5c96b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .badge { font-size: 9.5px; padding: 2px 5px; border-radius: 4px; background: var(--accent-dim); color: var(--accent-2); border: 1px solid rgba(155,135,245,0.35); font-weight: 600; }
+
+  .seg-group { display: flex; background: var(--bg-0); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .seg-btn {
+    background: transparent; color: var(--text-1); border: none; border-radius: 5px;
+    padding: 4px 8px; font-size: 11px; cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--text-0); background: rgba(255,255,255,0.04); }
+  .seg-btn.active { background: linear-gradient(180deg, #745be0, #5b44c4); color: #fff; box-shadow: 0 1px 6px rgba(109,85,214,0.45); }
+
+  .top-actions { display: flex; align-items: center; gap: 5px; }
+  .tool-btn {
+    background: var(--bg-2); color: var(--text-1); border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 7px; font-size: 11px; cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+  }
+  .tool-btn:hover { border-color: var(--border-hi); color: var(--text-0); background: var(--bg-3); }
+  .tool-btn.on { background: var(--accent-dim); color: var(--accent-2); border-color: var(--accent); }
+  #telemetry { font-variant-numeric: tabular-nums; font-size: 10.5px; color: var(--text-2); padding: 0 4px; white-space: nowrap; }
+
+  /* Workspace Layout */
+  #workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+
+  /* Left Layer Panel */
+  #left-panel {
+    width: 228px; flex-shrink: 0; background: var(--bg-1); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .panel-header {
+    padding: 9px 12px; font-weight: 600; font-size: 11.5px; color: var(--text-1); letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    text-transform: uppercase;
+  }
+  .mini-link { font-size: 10.5px; color: var(--accent-2); cursor: pointer; background: none; border: none; padding: 0; }
+  .mini-link:hover { text-decoration: underline; }
+  #layer-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .layer-group-title { font-size: 10px; color: var(--text-2); padding: 7px 6px 3px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .layer-item {
+    display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 6px;
+    cursor: pointer; border: 1px solid transparent; transition: background 0.12s;
+  }
+  .layer-item:hover { background: rgba(255,255,255,0.035); }
+  .layer-item.selected { background: var(--accent-dim); border-color: rgba(155,135,245,0.45); }
+  .layer-eye {
+    width: 20px; height: 20px; border-radius: 4px; border: 1px solid transparent; background: transparent;
+    color: var(--text-1); font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .layer-eye:hover { background: rgba(255,255,255,0.07); }
+  .layer-eye.off { color: var(--text-2); opacity: 0.45; }
+  .layer-idx { font-size: 10px; color: var(--text-2); font-variant-numeric: tabular-nums; width: 22px; flex-shrink: 0; }
+  .layer-name { flex: 1; color: var(--text-0); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layer-item.hidden-layer .layer-name { color: var(--text-2); text-decoration: line-through; }
+
+  /* Center Viewport */
+  #stage-wrap {
+    flex: 1; position: relative; min-width: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse 68% 58% at 50% 42%, rgba(76, 62, 136, 0.28) 0%, rgba(20, 23, 38, 0.94) 58%, #0b0d14 100%);
+    transition: background 0.35s ease;
+  }
+  #stage-wrap.theme-warm {
+    background:
+      radial-gradient(ellipse 72% 62% at 32% 28%, rgba(214, 152, 92, 0.28) 0%, rgba(44, 30, 32, 0.94) 56%, #140f12 100%);
+  }
+  #stage-wrap.theme-moon {
+    background:
+      radial-gradient(ellipse 72% 60% at 68% 26%, rgba(108, 178, 240, 0.26) 0%, rgba(16, 26, 46, 0.96) 56%, #080d18 100%);
+  }
+  #stage-wrap.theme-studio {
+    background:
+      radial-gradient(ellipse 76% 68% at 50% 44%, #f2f1f8 0%, #dcd9ea 64%, #c2bed6 100%);
+  }
+  #stage-wrap.theme-studio #hud { background: rgba(24, 26, 42, 0.80); }
+  .iso-bar {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 6px;
+    border-bottom: 1px solid var(--border); background: var(--bg-0);
+  }
+  .iso-btn {
+    background: var(--bg-2); color: var(--text-1); border: 1px solid var(--border); border-radius: 5px;
+    padding: 4px 2px; font-size: 10.5px; cursor: pointer; transition: all 0.12s; text-align: center;
+  }
+  .iso-btn:hover { color: var(--text-0); border-color: var(--border-hi); }
+  .iso-btn.active { background: var(--accent-dim); color: var(--accent-2); border-color: var(--accent); font-weight: 600; }
+  #stage-wrap.checker-bg {
+    background-image:
+      linear-gradient(45deg, #171a26 25%, transparent 25%),
+      linear-gradient(-45deg, #171a26 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #171a26 75%),
+      linear-gradient(-45deg, transparent 75%, #171a26 75%);
+    background-size: 24px 24px;
+    background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    background-color: #10121b;
+  }
+  #gl-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #hud {
+    position: absolute; left: 12px; top: 10px; pointer-events: none;
+    background: rgba(12, 14, 22, 0.72); backdrop-filter: blur(8px);
+    border: 1px solid rgba(62, 72, 110, 0.45); border-radius: 8px; padding: 6px 10px;
+    color: var(--text-1); font-size: 10.5px; line-height: 1.48; max-width: 365px;
+  }
+  #hud b { color: var(--accent-2); font-weight: 600; }
+  #cal-banner {
+    display: none; position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+    background: rgba(109, 85, 214, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 20px; padding: 5px 14px; font-size: 11.5px; font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45); pointer-events: none; z-index: 10;
+  }
+
+  /* Atlas Inspector Overlay */
+  #atlas-overlay {
+    display: none; position: absolute; inset: 0; z-index: 15; overflow-y: auto; padding: 18px;
+    background: rgba(11, 13, 20, 0.96); backdrop-filter: blur(8px);
+  }
+  #atlas-overlay.show { display: block; }
+  .atlas-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .atlas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+  .atlas-card {
+    background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .atlas-thumb {
+    height: 132px; display: flex; align-items: center; justify-content: center; padding: 8px;
+    background-image:
+      linear-gradient(45deg, #212536 25%, transparent 25%),
+      linear-gradient(-45deg, #212536 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #212536 75%),
+      linear-gradient(-45deg, transparent 75%, #212536 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: #161925;
+  }
+  .atlas-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .atlas-meta { padding: 6px 8px; font-size: 10.5px; display: flex; justify-content: space-between; color: var(--text-1); border-top: 1px solid var(--border); }
+  .atlas-meta span:last-child { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  /* Right Inspector Panel */
+  #right-panel {
+    width: 314px; flex-shrink: 0; background: var(--bg-1); border-left: 1px solid var(--border);
+    overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 13px;
+  }
+  .section { display: flex; flex-direction: column; gap: 8px; }
+  .section-title {
+    font-size: 11px; font-weight: 700; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.6px;
+    border-bottom: 1px solid var(--border); padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pill-btn.sm { padding: 5px 4px; font-size: 10.5px; }
+  .pill-btn {
+    background: var(--bg-2); color: var(--text-1); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 7px; font-size: 11.5px; cursor: pointer; transition: all 0.13s; text-align: center;
+  }
+  .pill-btn:hover { background: var(--bg-3); color: var(--text-0); border-color: var(--border-hi); }
+  .pill-btn.active { background: linear-gradient(180deg, #745be0, #5b44c4); color: #fff; border-color: var(--accent); box-shadow: 0 1px 8px rgba(109,85,214,0.4); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row label { color: var(--text-1); font-size: 11.5px; min-width: 96px; }
+  .row input[type=range] { flex: 1; accent-color: var(--accent); height: 4px; cursor: pointer; }
+  .row input[type=checkbox] { accent-color: var(--accent); cursor: pointer; width: 14px; height: 14px; }
+  .val { width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 11px; }
+  select {
+    width: 100%; background: var(--bg-2); color: var(--text-0); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; font-size: 11.5px; outline: none;
+  }
+  select:focus { border-color: var(--accent); }
+
+  .physics-box {
+    background: var(--bg-0); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 11px;
+  }
+  .phys-kv { display: flex; justify-content: space-between; color: var(--text-2); }
+  .phys-kv b { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .note { font-size: 10.5px; color: var(--text-2); line-height: 1.5; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a3048; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3b4466; }
+
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: rgba(24, 28, 43, 0.96); color: var(--text-0); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 8px 16px; font-size: 12px; opacity: 0; pointer-events: none;
+    transition: all 0.22s ease; z-index: 99; box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-title" id="brand-title">Starry Live2D 2.5D Studio</span>
+      <span class="badge" id="engine-badge">WebGL2 v9 Studio</span>
+      <a class="tool-btn" id="btn-switch-char" href="sakura_live2d_real.html" style="text-decoration:none;padding:2px 6px;font-size:10px;color:var(--gold);border-color:rgba(245,201,107,0.4);">⇄ 樱月少女</a>
+    </div>
+
+    <div class="seg-group" id="mode-tabs">
+      <button class="seg-btn active" data-mode="live">实时预览</button>
+      <button class="seg-btn" data-mode="mesh">ArtMesh 网格</button>
+      <button class="seg-btn" data-mode="rig">骨骼与变形器</button>
+      <button class="seg-btn" data-mode="exploded">分层拆解</button>
+      <button class="seg-btn" data-mode="atlas">切片图集</button>
+      <button class="seg-btn" data-mode="calibrate">校准对齐</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="tool-btn on" id="btn-tights" title="Panel 03 半透深紫细格纹哥特丝袜质感（可与原淡紫及膝袜一键 A/B 对比）">透黑丝袜</button>
+      <button class="tool-btn" id="btn-wrap" title="在 6.5 头身修长腿部开启 G² RMF 手绘触手大腿/小腿缠绕（默认保持 Panel 03 干爽腿靴剪影）">立体缠绕</button>
+      <button class="tool-btn on" id="btn-hair3d" title="真 3D 颅顶曲面投影 + 远侧收卷/近侧立体包裹 + 240Hz 4 节点行波发链 + Kajiya-Kay 双瓣丝绸高光（可一键与平面纸片 A/B 对比）">前发立体</button>
+      <button class="tool-btn on" id="btn-ground" title="解析两骨 IK 硬锚定双靴（0.00px 零滑步）+ 真实重心分配接触影与地面倒影">落地站姿</button>
+      <button class="tool-btn" id="btn-ghost" title="1:1 叠加参考图 ref_3panel.png Panel 03 辅助对比">原画叠加</button>
+      <button class="tool-btn" id="btn-checker" title="切换暗色棋盘格透明背景">透明底纹</button>
+      <button class="tool-btn" id="btn-export-json">导出 JSON</button>
+      <span id="telemetry">60 FPS · 0.0ms · 0d · 0v</span>
+    </div>
+  </header>
+
+  <div id="workspace">
+    <!-- Left Layer Outliner -->
+    <aside id="left-panel">
+      <div class="panel-header">
+        <span>图层树 (L01–L25)</span>
+        <button class="mini-link" id="btn-show-all">全部显示</button>
+      </div>
+      <div class="iso-bar" id="iso-bar" title="分层隔离检视（参考 Live2D Forge）">
+        <button class="iso-btn active" data-iso="all">整体</button>
+        <button class="iso-btn" data-iso="hair">头发</button>
+        <button class="iso-btn" data-iso="face">脸部</button>
+        <button class="iso-btn" data-iso="body">身体</button>
+        <button class="iso-btn" data-iso="tentacle">触手</button>
+      </div>
+      <div id="layer-list"></div>
+    </aside>
+
+    <!-- Center WebGL2 Stage -->
+    <main id="stage-wrap">
+      <canvas id="gl-canvas"></canvas>
+      <div id="hud">
+        <div><b>WebGL2 v9 · 5 层真视差景深前发 + 零滑步落地支撑 + 无缝 Stencil 投影精修</b></div>
+        <div>移动鼠标：视线预备与多层 3D 视差转头 ｜ 滚轮：贴脸前倾 ｜ 顶部可 A/B 切换「前发立体 / 落地站姿 / 立体缠绕」</div>
+      </div>
+      <div id="cal-banner">校准模式：直接拖拽画布移动选中部件 · 滚轮缩放 · 方向键 1px 微调</div>
+
+      <!-- Atlas Inspector Overlay -->
+      <div id="atlas-overlay">
+        <div class="atlas-header">
+          <div>
+            <b style="font-size:14px; color:#e7e0ff;">切片图集检视器（透明 RGBA 质检）</b>
+            <span style="color:#8b95b5; margin-left:8px;" id="atlas-count"></span>
+          </div>
+          <button class="tool-btn" id="btn-close-atlas">返回舞台</button>
+        </div>
+        <div class="atlas-grid" id="atlas-grid"></div>
+      </div>
+    </main>
+
+    <!-- Right Inspector Panel -->
+    <aside id="right-panel">
+      <div class="section">
+        <div class="section-title">动作预设 Presets</div>
+        <div class="grid-3" id="preset-btns">
+          <button class="pill-btn active" data-preset="idle">稳健站姿</button>
+          <button class="pill-btn" data-preset="lean">贴脸前倾</button>
+          <button class="pill-btn" data-preset="turn">3D 转头</button>
+          <button class="pill-btn" data-preset="swing">单腿支撑</button>
+          <button class="pill-btn" data-preset="tentacle">紧致缠绕</button>
+          <button class="pill-btn" data-preset="talk">动态口型</button>
+        </div>
+        <div class="grid-3" id="cam-btns">
+          <button class="pill-btn sm active" data-cam="full">全身机位</button>
+          <button class="pill-btn sm" data-cam="bust">半身机位</button>
+          <button class="pill-btn sm" data-cam="closeup">面部特写</button>
+        </div>
+        <div class="grid-3" id="action-btns">
+          <button class="pill-btn sm" data-act="nod">点头</button>
+          <button class="pill-btn sm" data-act="tilt">歪头</button>
+          <button class="pill-btn sm" data-act="blink">果冻眨眼</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">实时光效 Lighting (WebGL2 2.5D)</div>
+        <div class="grid-4" id="light-btns">
+          <button class="pill-btn sm active" data-light="starry">星夜暗棚</button>
+          <button class="pill-btn sm" data-light="warm">暖光书房</button>
+          <button class="pill-btn sm" data-light="moon">月光观星</button>
+          <button class="pill-btn sm" data-light="studio">柔白影棚</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">12 表情系统 Expressions (Panel 02)</div>
+        <div class="grid-4" id="expr-btns">
+          <button class="pill-btn sm active" data-expr="normal">微笑</button>
+          <button class="pill-btn sm" data-expr="happy">开心</button>
+          <button class="pill-btn sm" data-expr="smirk">自信笑</button>
+          <button class="pill-btn sm" data-expr="starry">星星眼</button>
+          <button class="pill-btn sm" data-expr="surprised">惊喜</button>
+          <button class="pill-btn sm" data-expr="shy">害羞</button>
+          <button class="pill-btn sm" data-expr="wink">Wink</button>
+          <button class="pill-btn sm" data-expr="sleepy">困倦</button>
+          <button class="pill-btn sm" data-expr="angry">生气</button>
+          <button class="pill-btn sm" data-expr="sad">悲伤</button>
+          <button class="pill-btn sm" data-expr="pout">嘟嘴</button>
+          <button class="pill-btn sm" data-expr="laugh">大笑</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">实时驱动参数 Parameters</div>
+        <div class="row"><label>自动追踪鼠标</label><input id="autoTrack" type="checkbox" checked /></div>
+        <div class="row"><label>自然眨眼/待机表演</label><input id="autoLife" type="checkbox" checked /></div>
+        <div class="row"><label>转头 Angle X</label><input id="angleX" type="range" min="-18" max="18" step="0.5" value="0" /><span class="val" id="v-angleX">0°</span></div>
+        <div class="row"><label>抬头 Angle Y</label><input id="angleY" type="range" min="-14" max="14" step="0.5" value="0" /><span class="val" id="v-angleY">0°</span></div>
+        <div class="row"><label>歪头 Angle Z</label><input id="angleZ" type="range" min="-12" max="12" step="0.5" value="0" /><span class="val" id="v-angleZ">0°</span></div>
+        <div class="row"><label>前倾 Lean-In Z</label><input id="leanZ" type="range" min="0" max="1" step="0.01" value="0" /><span class="val" id="v-leanZ">0.00</span></div>
+        <div class="row"><label>前发立体厚度</label><input id="hairDepth" type="range" min="0" max="1.6" step="0.05" value="1.05" /><span class="val" id="v-hairDepth">1.05</span></div>
+        <div class="row"><label>口型索引 (0–5)</label><input id="mouthIdx" type="range" min="0" max="5" step="1" value="5" /><span class="val" id="v-mouthIdx">5</span></div>
+        <div class="row"><label>重心/裙摆幅度</label><input id="swingAmp" type="range" min="0" max="1.6" step="0.05" value="0.65" /><span class="val" id="v-swingAmp">0.65</span></div>
+        <div class="row"><label>触手缠绕行波</label><input id="tentAmp" type="range" min="0" max="1.6" step="0.05" value="0.90" /><span class="val" id="v-tentAmp">0.90</span></div>
+        <div class="row"><label>花瓣慢落密度</label><input id="petalAmp" type="range" min="0" max="1.5" step="0.05" value="0.85" /><span class="val" id="v-petalAmp">0.85</span></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">二阶弹簧物理遥测 Physics</div>
+        <div class="physics-box">
+          <div class="phys-kv"><span>Hair Wave</span><b id="ph-hair">0.0</b></div>
+          <div class="phys-kv"><span>Bangs 3D</span><b id="ph-bangs">0.0</b></div>
+          <div class="phys-kv"><span>Skirt Lag</span><b id="ph-skirt">0.0</b></div>
+          <div class="phys-kv"><span>Foot Slide</span><b id="ph-leg">0.00px</b></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>部件校准对齐 Calibration</span>
+          <button class="mini-link" id="btnResetCal">恢复默认</button>
+        </div>
+        <select id="partSelect"></select>
+        <div class="row"><label>X 偏移</label><input id="calX" type="range" min="-280" max="280" step="1" value="0" /><span class="val" id="v-calX">0</span></div>
+        <div class="row"><label>Y 偏移</label><input id="calY" type="range" min="-420" max="420" step="1" value="0" /><span class="val" id="v-calY">0</span></div>
+        <div class="row"><label>缩放 Scale</label><input id="calS" type="range" min="0.08" max="1.4" step="0.005" value="0.5" /><span class="val" id="v-calS">0.50</span></div>
+        <div class="row"><label>旋转 Rot (°)</label><input id="calR" type="range" min="-35" max="35" step="0.5" value="0" /><span class="val" id="v-calR">0°</span></div>
+        <div class="row"><label>显示该图层</label><input id="calVis" type="checkbox" checked /></div>
+        <div class="grid-2">
+          <button class="pill-btn" id="btnCopyCal">复制 Rig JSON</button>
+          <button class="pill-btn" id="btnImportCal">粘贴 Rig JSON</button>
+        </div>
+        <div class="note">所有微调会自动保存至本地浏览器 <code>localStorage</code>。点击顶部按钮可随时 A/B 对比「前发立体3D」「立体缠绕」「落地站姿」。</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+const ASSETS_DATA = __ASSETS_JSON__;
+
+// =========================================================================
+// 1. P0 原画自动注册绑定配置 + 二次元人体结构规则 (Character space: 900x1000)
+// =========================================================================
+const ASSETS_META = ASSETS_DATA._meta || {};
+const CHAR_PROFILE = ASSETS_META.profile || {
+  charId: "starry",
+  title: "Starry Live2D 2.5D Studio",
+  storageKey: "starry_live2d_webgl2_rig_v9",
+  exportName: "starry_live2d_rig_v9.json",
+  switchLabel: "⇄ 樱月少女",
+  switchHref: "sakura_live2d_real.html",
+  defaultTights: true,
+  defaultLight: "starry",
+  browBaseTilt: -12,
+  bodiceOverSkirt: false,
+  hairRibbonsFront: false,
+};
+const RIG_STORAGE_KEY = CHAR_PROFILE.storageKey;
+const AUTO_LAYOUT = ASSETS_META.layout || {};
+const ANATOMY_META = ASSETS_META.anatomy || {};
+const ARM_META = ASSETS_META.armMeta || {};
+const HEAD_META = ASSETS_META.headMeta || {};
+const LEG_PROFILES = ASSETS_META.legProfiles || {};
+const REF_RECT = ASSETS_META.refRect || { x: 0, y: 0, w: 568, h: 930 };
+
+// v7: 实时 WebGL2 2.5D 摄影棚光效预设（驱动 Kajiya-Kay 头发高光、皮肤 SSS、边缘光与舞台大气光束）
+const LIGHT_PRESETS = {
+  starry: {
+    label: "星夜暗棚", themeClass: "",
+    keyDir: [-0.36, -0.34], rimStr: 0.92, sssStr: 0.72,
+    keyCol: [0.99, 0.95, 1.00], rimCol: [0.76, 0.66, 1.00],
+    shaftCol: [0.58, 0.48, 0.96, 0.08],
+  },
+  warm: {
+    label: "暖光书房", themeClass: "theme-warm",
+    keyDir: [-0.58, -0.44], rimStr: 1.05, sssStr: 1.08,
+    keyCol: [1.00, 0.90, 0.74], rimCol: [1.00, 0.78, 0.52],
+    shaftCol: [1.00, 0.80, 0.52, 0.12],
+  },
+  moon: {
+    label: "月光观星", themeClass: "theme-moon",
+    keyDir: [0.46, -0.40], rimStr: 1.15, sssStr: 0.58,
+    keyCol: [0.84, 0.93, 1.00], rimCol: [0.56, 0.84, 1.00],
+    shaftCol: [0.48, 0.78, 1.00, 0.11],
+  },
+  studio: {
+    label: "柔白影棚", themeClass: "theme-studio",
+    keyDir: [-0.24, -0.48], rimStr: 0.55, sssStr: 0.65,
+    keyCol: [1.00, 0.99, 1.00], rimCol: [0.92, 0.88, 1.00],
+    shaftCol: [1.00, 0.98, 1.00, 0.05],
+  },
+};
+
+const STUDIO_CONFIG = {
+  // 二次元人体结构校验基准（对标 Panel 03 6.5 头身修长比例）
+  anatomy: {
+    headH: ANATOMY_META.headH || 146.0,
+    headRatio: ANATOMY_META.headRatio || 6.30,
+    skirtHemY: ANATOMY_META.skirtHemY || 153.2,
+    floorY: ANATOMY_META.floorY || 455.7,
+    maxYawDeg: 18.0,
+    maxPitchDeg: 14.0,
+    maxRollDeg: 12.0,
+    breathPeriodSec: 3.6,
+  },
+  // v7: 真 3D 球颅多壳投影参数（参考 Live2D Forge head3d_k2d.js — 彻底消除前发 A4 纸平面感！）
+  head3D: {
+    pivotYOff: -18.0,     // 3D 球颅中心相对 headOriginY 的垂直偏移（正好位于眉眼与颅心交汇处）
+    R0: 66.0,             // 标准颅骨参考半径
+    fLens: 580.0,         // 8.8 * R0 透视焦距（中性正脸 persp===1.000 零畸变，转头自动近大远小）
+    faceSkullR: 82.0,     // 刚性凸椭球脸廓半径（充裕远侧脸颊余量，绝不挤眼或扭曲下巴）
+    faceZMax: 54.0,       // 鼻尖/面中基准 Z 高度
+    bangsDomeR: 98.0,     // 前发外层颅穹半径（柔和圆润包裹太阳穴，转头远侧永不扁平塌陷！）
+    bangsZMax: 64.0,      // 前发中心凸起 Z
+    yawGain: 1.00,        // 真实物理 ±18° 3D 转角（自然柔和不过度压缩！）
+    pitchGain: 1.02,      // 真实物理 ±14° 3D 俯仰
+  },
+  // 保留兼容系数供后发视差与旧工具引用
+  headSpherical: {
+    features: 1.00,
+    bangs: 1.15,
+    face: 0.55,
+    sideLocks: 0.30,
+    backHair: -0.35,
+    maxShiftPx: 19.0,
+  },
+  // P5: G² 曲率连续 RMF 缠绕触手参数（适配 6.5 头身修长腿部：优雅缠绕大腿下段/膝盖/小腿，完全高于短靴绝不扫地！）
+  tentacleWrap: {
+    rightLeg: {
+      vStart: 0.14, vEnd: 0.56, turns: 1.08, phase0: -1.10, helixDir: -1,
+      radTight: 0.96, rRoot: 15.5, rTip: 3.4, curlDir: 1, curlGain: 0.0185,
+      freeArcLen: 102, wavePhase: 0.0,
+    },
+    leftLeg: {
+      vStart: 0.22, vEnd: 0.54, turns: 0.56, phase0: -1.06, helixDir: 1,
+      radTight: 0.96, rRoot: 15.0, rTip: 3.3, curlDir: -1, curlGain: 0.0175,
+      freeArcLen: 96, wavePhase: 1.85,
+    },
+    pinchStrength: 0.055,
+    bulgeStrength: 0.018,
+  },
+  // P4: 落地 Contrapposto 站姿与反射参数
+  ground: {
+    ikIterations: 4,
+    reflectionAlpha: 0.22,
+    reflectionDepthPx: 72,
+    squashDecay: 14.0,
+    pelvisTiltRad: 0.036, // ~2.1° 自然重心倾斜
+  },
+};
+
+// 从 P0 原画自动注册结果构建默认布局（彻底淘汰手调散件拼接！）
+function buildDefaultRig() {
+  const L = (k, fx, fy, fs, frot = 0) => {
+    const m = AUTO_LAYOUT[k];
+    return {
+      x: m ? m.x : fx,
+      y: m ? m.y : fy,
+      s: m ? m.s : fs,
+      rot: m && typeof m.rot === "number" ? m.rot : frot,
+    };
+  };
+  const customLabels = CHAR_PROFILE.layerLabels || {};
+  const lbl = (k, def) => customLabels[k] || def;
+  const grpBack = CHAR_PROFILE.backGroupLabel || "后景与触手";
+  return {
+    // 后景与背后触手/飘带
+    backHair:   { label: lbl("backHair",   "后发 BackHair"),         group: grpBack,      ...L("backHair",   0, -218.5, 0.7335), vis: true },
+    twinTails:  { label: lbl("twinTails",  "双马尾 TwinTails"),      group: grpBack,      ...L("twinTails",  0, -267.0, 0.5227), vis: true },
+    tentacleL:  { label: lbl("tentacleL",  "左背触手 TentacleL"),    group: grpBack,      ...L("tentacleL", -163, 112,  0.9033), vis: true },
+    tentacleR:  { label: lbl("tentacleR",  "右背触手 TentacleR"),    group: grpBack,      ...L("tentacleR",  146.5, 88.5, 0.8977), vis: true },
+    // 下肢与长钟形裙摆
+    backSkirt:  { label: lbl("backSkirt",  "衬裙 BackSkirt"),        group: "下肢与裙摆", ...L("backSkirt",  0,  224.6, 0.6788), vis: true },
+    legL:       { label: lbl("legL",       "左腿靴 LegL (支撑)"),    group: "下肢与裙摆", ...L("legL",     -34,  290.2, 0.5700), vis: true },
+    legR:       { label: lbl("legR",       "右腿靴 LegR (放松)"),    group: "下肢与裙摆", ...L("legR",      44,  284.2, 0.5472), vis: true },
+    frontSkirt: { label: lbl("frontSkirt", "星空长裙 FrontSkirt"),   group: "下肢与裙摆", ...L("frontSkirt", 0,  194.5, 0.7542), vis: true },
+    // 躯干、颈环、泡泡袖与三段手臂
+    neckBase:   { label: lbl("neckBase",   "脖颈锁骨 NeckBase"),     group: "躯干与上肢", ...L("neckBase",   0, -310.7, 0.4200), vis: true },
+    bodice:     { label: lbl("bodice",     "胸衣 Bodice"),           group: "躯干与上肢", ...L("bodice",     0,  -62.5, 0.6750), vis: true },
+    choker:     { label: lbl("choker",     "蕾丝颈环 Choker"),       group: "躯干与上肢", ...L("choker",     0,  -62.5, 0.6750), vis: true },
+    armL:       { label: lbl("armL",       "左手臂 ArmL (3段FK)"),   group: "躯干与上肢", ...L("armL",    -137.2, 16.5, 0.6604), vis: true },
+    armR:       { label: lbl("armR",       "右手臂 ArmR (3段FK)"),   group: "躯干与上肢", ...L("armR",     137.2, 16.5, 0.6604), vis: true },
+    sleeveL:    { label: lbl("sleeveL",    "左泡泡袖 SleeveL"),      group: "躯干与上肢", ...L("sleeveL",    0,  -62.5, 0.6750), vis: true },
+    sleeveR:    { label: lbl("sleeveR",    "右泡泡袖 SleeveR"),      group: "躯干与上肢", ...L("sleeveR",    0,  -62.5, 0.6750), vis: true },
+    // 头部、五官与二次元立体发丝
+    headBase:   { label: lbl("headBase",   "脸部 HeadFace"),         group: "头部与五官", ...L("headBase",   0, -310.7, 0.4200), vis: true },
+    blush:      { label: lbl("blush",      "腮红 Blush"),            group: "头部与五官", ...L("blush",      0, -309.0, 0.2311), vis: true },
+    eyeL:       { label: lbl("eyeL",       "左眼 EyeL"),             group: "头部与五官", ...L("eyeL",     -30.2,-328.2,0.2180), vis: true },
+    eyeR:       { label: lbl("eyeR",       "右眼 EyeR"),             group: "头部与五官", ...L("eyeR",      30.2,-328.2,0.2180), vis: true },
+    mouth:      { label: lbl("mouth",      "嘴部 Mouth"),            group: "头部与五官", ...L("mouth",      0, -283.0, 0.1450), vis: true },
+    sideLockL:  { label: lbl("sideLockL",  "左鬓发 SideLockL"),      group: "头部与五官", ...L("sideLockL", -85, -271.0, 0.4208), vis: true },
+    sideLockR:  { label: lbl("sideLockR",  "右鬓发 SideLockR"),      group: "头部与五官", ...L("sideLockR",  85, -271.0, 0.4208), vis: true },
+    frontBangs: { label: lbl("frontBangs", "前发主层 FrontBangs"),   group: "头部与五官", ...L("frontBangs", 0, -367.5, 0.3471), vis: true },
+    browL:      { label: lbl("browL",      "左眉 BrowL"),            group: "头部与五官", ...L("browL",    -37.5,-354.0,0.1850), vis: true },
+    browR:      { label: lbl("browR",      "右眉 BrowR"),            group: "头部与五官", ...L("browR",     37.5,-354.0,0.1850), vis: true },
+  };
+}
+const DEFAULT_RIG = buildDefaultRig();
+
+function loadRig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RIG_STORAGE_KEY) || "null");
+    const rigData = saved && saved.rig ? saved.rig : saved;
+    if (rigData && rigData.headBase && rigData.choker && rigData.frontBangs && rigData.neckBase) {
+      const merged = structuredClone(DEFAULT_RIG);
+      for (const k of Object.keys(merged)) {
+        if (rigData[k]) {
+          for (const f of ["x", "y", "s", "rot", "vis"]) {
+            if (typeof rigData[k][f] !== "undefined") merged[k][f] = rigData[k][f];
+          }
+        }
+      }
+      return merged;
+    }
+  } catch (_) {}
+  return structuredClone(DEFAULT_RIG);
+}
+let RIG = loadRig();
+function saveRig() {
+  try { localStorage.setItem(RIG_STORAGE_KEY, JSON.stringify({ rig: RIG })); } catch (_) {}
+}
+
+// =========================================================================
+// 2. 状态、Panel 02 完整 12 表情系统与 240Hz 发丝行波链
+// =========================================================================
+// 注：各角色基础眉倾角由 CHAR_PROFILE.browBaseTilt 自动补偿（Starry=-12°, Sakura=0°）！
+const BT0 = typeof CHAR_PROFILE.browBaseTilt === "number" ? CHAR_PROFILE.browBaseTilt : -12;
+const EXPRESSIONS = {
+  normal:    { eyeMode: "open",  mouth: 5, blush: 0.24, browY: -2,  browTilt: BT0,       eyeScaleY: 1.00, winkR: false, starry: false, mouthCurve:  0.0, mouthSkew: 0.0, mouthSx: 1.00 },
+  happy:     { eyeMode: "smile", mouth: 0, blush: 0.52, browY: -4,  browTilt: BT0 - 2,   eyeScaleY: 1.00, winkR: false, starry: false, mouthCurve:  0.2, mouthSkew: 0.0, mouthSx: 1.02 },
+  smirk:     { eyeMode: "open",  mouth: 5, blush: 0.24, browY: -1,  browTilt: BT0 - 5,   eyeScaleY: 0.88, winkR: false, starry: false, mouthCurve:  0.22, mouthSkew: 0.65, mouthSx: 0.94 },
+  starry:    { eyeMode: "open",  mouth: 0, blush: 0.48, browY: -6,  browTilt: BT0 - 3,   eyeScaleY: 1.08, winkR: false, starry: true,  mouthCurve:  0.2, mouthSkew: 0.0, mouthSx: 0.96 },
+  surprised: { eyeMode: "open",  mouth: 4, blush: 0.28, browY: -8,  browTilt: BT0 + 2,   eyeScaleY: 1.12, winkR: false, starry: false, mouthCurve:  0.0, mouthSkew: 0.0, mouthSx: 0.95 },
+  shy:       { eyeMode: "open",  mouth: 2, blush: 0.92, browY: -1,  browTilt: BT0 + 16,  eyeScaleY: 0.92, winkR: false, starry: false, mouthCurve: -0.2, mouthSkew: 0.0, mouthSx: 0.88 },
+  wink:      { eyeMode: "open",  mouth: 1, blush: 0.50, browY: -3,  browTilt: BT0 - 2,   eyeScaleY: 1.00, winkR: true,  starry: false, mouthCurve:  0.2, mouthSkew: 0.3, mouthSx: 0.96 },
+  sleepy:    { eyeMode: "open",  mouth: 2, blush: 0.25, browY:  2,  browTilt: BT0 + 11,  eyeScaleY: 0.44, winkR: false, starry: false, mouthCurve: -0.1, mouthSkew: 0.0, mouthSx: 0.82 },
+  angry:     { eyeMode: "open",  mouth: 1, blush: 0.44, browY:  5,  browTilt: BT0 - 11,  eyeScaleY: 0.86, winkR: false, starry: false, mouthCurve: -0.9, mouthSkew: 0.0, mouthSx: 0.92 },
+  sad:       { eyeMode: "open",  mouth: 5, blush: 0.30, browY:  0,  browTilt: BT0 + 20,  eyeScaleY: 0.90, winkR: false, starry: false, mouthCurve: -1.2, mouthSkew: 0.0, mouthSx: 0.82 },
+  pout:      { eyeMode: "open",  mouth: 5, blush: 0.56, browY:  3,  browTilt: BT0 - 6,   eyeScaleY: 0.92, winkR: false, starry: false, mouthCurve: -0.6, mouthSkew: 0.2, mouthSx: 0.62 },
+  laugh:     { eyeMode: "smile", mouth: 3, blush: 0.62, browY: -5,  browTilt: BT0 - 4,   eyeScaleY: 1.00, winkR: false, starry: false, mouthCurve:  0.4, mouthSkew: 0.0, mouthSx: 1.08 },
+};
+
+const state = {
+  mode: "live",
+  preset: "idle",
+  expr: "normal",
+  camMode: "full",      // full / bust / closeup
+  lightPreset: CHAR_PROFILE.defaultLight || "starry",
+  isoGroup: "all",      // all / hair / face / body / tentacle
+  selectedPart: "frontBangs",
+  showGhost: false,
+  checkerBg: false,
+  sheerTights: !!CHAR_PROFILE.defaultTights,
+  legWrap: false,
+  hair3D: true,
+  grounded: true,
+  autoTrack: true,
+  autoLife: true,
+  angleX: 0, angleY: 0, angleZ: 0, leanZ: 0,
+  prevAngleX: 0, prevAngleY: 0, prevAngleZ: 0,
+  targetX: 0, targetY: 0,
+  gazeAngleX: 0, gazeAngleY: 0,
+  hairDepth: 1.05,
+  mouthIdx: 5,
+  swingAmp: 0.65,
+  tentAmp: 0.90,
+  petalAmp: 0.80,
+  pointerCharX: 0, pointerCharY: 0, pointerInside: false,
+  impulse: 0,
+  // 微动作一次性激励（点头 / 歪头）
+  actNodT: -1, actTiltT: -1, actTiltDir: 1,
+  // 眨眼状态机 + Live2D Forge 眨眼果冻回弹 puruXY 计时器
+  blinkL: 0, blinkR: 0,
+  prevBlinkL: 0, prevBlinkR: 0,
+  puruAgeL: 10.0, puruAgeR: 10.0,
+  blinkWait: 2.8, blinkPhase: -1, blinkDoublePending: false,
+  saccadeX: 0, saccadeY: 0, saccadeTargetX: 0, saccadeTargetY: 0, saccadeTimer: 1.6,
+  // 240Hz 物理子步累积器
+  physAcc: 0,
+  hairLag: 0, hairVel: 0,
+  twinTailLag: 0, twinTailVel: 0,
+  sideHairLagL: 0, sideHairVelL: 0,
+  sideHairLagR: 0, sideHairVelR: 0,
+  bangsTipLagL: 0, bangsTipVelL: 0,
+  bangsTipLagC: 0, bangsTipVelC: 0,
+  bangsTipLagR: 0, bangsTipVelR: 0,
+  bangsTipLag: 0,
+  armLagL: 0, armVelL: 0,
+  armLagR: 0, armVelR: 0,
+  tentTipLagL: 0, tentTipVelL: 0,
+  tentTipLagR: 0, tentTipVelR: 0,
+  prevLiftL: 0, prevLiftR: 0,
+  squashL: 0, squashR: 0,
+  skirtLag: 0, skirtVel: 0,
+  skirtBackLag: 0, skirtBackVel: 0,
+  legLagL: 0, legVelL: 0,
+  legLagR: 0, legVelR: 0,
+  blushCur: 0.24, browYCur: -2, browTiltCur: BT0, eyeScaleYCur: 1.0,
+  mouthCurveCur: 0.0, mouthSkewCur: 0.0, mouthSxCur: 1.0,
+  talkTimer: 0,
+  camX: 0, camY: 0, camScale: 1,
+  camZoomCur: 1.0, camPanYCur: 0.0,
+};
+
+// v7: 240Hz 固定子步 4 节点夹持发根行波链（源自 Live2D Forge hair_inertia_k2d.js！）
+// 发根满足 a(0)=a'(0)=0 绝不浮空离头，中段与发梢自然演化出 C² S 型曲线与甩尾惯性！
+class HairChain4 {
+  constructor(cfg) {
+    this.k = cfg.k || 160;
+    this.c = cfg.c || 10.5;
+    this.gain = cfg.gain || 1.0;
+    this.grav = cfg.grav || 0.20;
+    this.phase = cfg.phase || 0;
+    this.q = [0, 0, 0, 0];
+    this.v = [0, 0, 0, 0];
+  }
+  step(dt, accX, gravX, windX) {
+    const { k, c, gain, grav, q, v } = this;
+    // 4 节点从根到梢耦合：基频 + 逐级相位延迟，形成真实二次元发丝行波！
+    const f0 = (-accX * 0.42 * gain + gravX * grav + windX * 0.55) - k * q[0] - c * v[0];
+    const f1 = (q[0] - q[1]) * (k * 1.18) - accX * 0.30 * gain + windX * 0.85 - (c * 0.92) * v[1] - (k * 0.35) * q[1];
+    const f2 = (q[1] - q[2]) * (k * 1.02) - accX * 0.22 * gain + windX * 1.05 - (c * 0.84) * v[2] - (k * 0.28) * q[2];
+    const f3 = (q[2] - q[3]) * (k * 0.88) - accX * 0.16 * gain + windX * 1.25 - (c * 0.78) * v[3] - (k * 0.22) * q[3];
+    const fs = [f0, f1, f2, f3];
+    for (let i = 0; i < 4; i++) {
+      v[i] += fs[i] * dt;
+      q[i] += v[i] * dt;
+      if (q[i] > 28) { q[i] = 28; v[i] *= 0.5; }
+      else if (q[i] < -28) { q[i] = -28; v[i] *= 0.5; }
+    }
+  }
+  // 夹持发根 C² 评估：a(0)=0, a'(0)=0，返回 [dx, dyArc]
+  eval(s, maxAmpPx, arcLenPx = 110) {
+    const t = Math.max(0, Math.min(1, s));
+    const t2 = t * t;
+    const t3 = t2 * t;
+    // 4 节点三次 B 样条加权展开（根部锁死，发梢自然摆动弯曲）
+    const w0 = t2 * (1 - t) * 1.6 + t2 * 0.35;
+    const w1 = t2 * (0.65 - 0.25 * t);
+    const w2 = t3 * (0.95 - 0.35 * t);
+    const w3 = t3 * t * 0.95;
+    const raw = this.q[0] * w0 + this.q[1] * w1 + this.q[2] * w2 + this.q[3] * w3;
+    const dx = Math.max(-maxAmpPx, Math.min(maxAmpPx, raw));
+    // 弧长守恒：横向甩动时发梢沿圆弧微抬，避免水平橡皮拉伸！
+    const dy = -(dx * dx) / Math.max(60, 2.4 * arcLenPx);
+    return [dx, dy];
+  }
+}
+
+const HAIR_CHAINS = {
+  // 5 束前发 4 节点链（从左太阳穴 -> 左中 -> 正中 -> 右中 -> 右太阳穴，连续高斯融合零接缝！）
+  bangs: [
+    new HairChain4({ k: 195, c: 12.2, gain: 0.72, grav: 0.22, phase: 0.2 }),
+    new HairChain4({ k: 215, c: 13.0, gain: 0.62, grav: 0.16, phase: 1.1 }),
+    new HairChain4({ k: 228, c: 13.4, gain: 0.68, grav: 0.14, phase: 2.0 }),
+    new HairChain4({ k: 210, c: 12.8, gain: 0.62, grav: 0.16, phase: 2.9 }),
+    new HairChain4({ k: 190, c: 12.0, gain: 0.72, grav: 0.22, phase: 3.8 }),
+  ],
+  bangsHero: new HairChain4({ k: 185, c: 11.4, gain: 0.85, grav: 0.18, phase: 2.3 }),
+  sideL:     new HairChain4({ k: 132, c: 9.2,  gain: 0.92, grav: 0.30, phase: 0.6 }),
+  sideR:     new HairChain4({ k: 128, c: 9.0,  gain: 0.92, grav: 0.30, phase: 2.4 }),
+  tailL:     new HairChain4({ k: 96,  c: 7.4,  gain: 1.15, grav: 0.38, phase: 0.4 }),
+  tailR:     new HairChain4({ k: 92,  c: 7.2,  gain: 1.15, grav: 0.38, phase: 1.9 }),
+  backHair:  new HairChain4({ k: 116, c: 8.4,  gain: 1.02, grav: 0.32, phase: 1.2 }),
+};
+
+// v7: 眨眼果冻回弹 puruXY（精确还原 Live2D Forge hair_inertia_k2d.js 的 40ms 预备压缩 -> 82ms 弹性鼓胀 -> 4Hz/5Hz 双谐波余震！）
+function evalPuruXY(dt) {
+  if (dt < 0 || dt > 0.95) return [0, 0];
+  const ANT = 0.040, SWELL = 0.082, TAU = Math.PI * 2;
+  if (dt < ANT) {
+    const v = -smootherstep01(dt / ANT) * 0.11;
+    return [v, v];
+  }
+  if (dt < ANT + SWELL) {
+    const e = smootherstep01((dt - ANT) / SWELL);
+    return [-0.11 + (0.14 + 0.11) * e, -0.11 + (0.24 + 0.11) * e];
+  }
+  const bt = dt - (ANT + SWELL);
+  const decay = Math.exp(-bt * 4.4);
+  const px = decay * (Math.cos(TAU * bt * 4.0) * 0.78 + Math.sin(TAU * bt * 6.9 + 0.25) * 0.22) * 0.13;
+  const py = decay * (Math.cos(TAU * bt * 5.0 + 0.08) * 0.80 + Math.sin(TAU * bt * 8.3 + 0.65) * 0.20) * 0.22;
+  return [px, py];
+}
+
+// =========================================================================
+// 3. WebGL2 渲染管线（ArtMesh 圆柱发丝/勒痕AO/地面倒影 + 3D 圆柱触手管 + 渐变投影 + Stencil）
+// =========================================================================
+const canvas = document.getElementById("gl-canvas");
+const gl = canvas.getContext("webgl2", {
+  alpha: true,
+  antialias: true,
+  stencil: true,
+  premultipliedAlpha: true,
+  preserveDrawingBuffer: true,
+});
+if (!gl) alert("当前浏览器不支持 WebGL2");
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function createProgram(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+// Shader 1: Textured Deformable ArtMesh (3D per-strand cylindrical normal shading, DoF micro-soft, leg pinch AO, floor reflection fade)
+const TEX_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+layout(location = 1) in vec2 a_uv;
+uniform vec2 u_res;
+uniform vec3 u_cam;
+out vec2 v_uv;
+out vec2 v_world;
+void main() {
+  vec2 sp = a_pos * u_cam.z + u_cam.xy;
+  vec2 ndc = (sp / u_res) * 2.0 - 1.0;
+  gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  v_uv = a_uv;
+  v_world = a_pos;
+}`;
+
+const TEX_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+in vec2 v_world;
+uniform sampler2D u_tex;
+uniform float u_alpha;
+uniform float u_alphaCutoff;
+uniform vec3 u_tint;
+uniform vec4 u_hairFx;   // x: sheenStrength, y: sheenCenterU, z: yawBias (-1..1), w: tipTranslucency
+uniform vec4 u_strandFx; // x: uCenter, y: uHalfW, z: cylNormalStrength, w: dofSoftAmount
+uniform vec4 u_legFx;    // x: pinchV0, y: pinchV1, z: pinchAOStrength, w: reflectFloorY (<= -9000 disabled)
+uniform float u_tights;  // v6: Panel 03 半透深紫细格纹哥特丝袜质感 (0=原淡紫及膝袜, 1=半透暗紫丝袜)
+uniform vec4 u_lightCfg; // v7: x=keyDirX, y=keyDirY, z=rimStr, w=sssStr
+uniform vec4 u_matFx;    // v7: x=matType (0=std/cloth, 1=hair3D, 2=skinSSS, 3=irisEye, 4=scleraEye), y=yawRad, z=pitchRad, w=aux (blink/relief)
+uniform vec3 u_keyCol;   // v7: 主光色
+uniform vec3 u_rimCol;   // v7: 边缘光色
+out vec4 outColor;
+void main() {
+  // 地面倒影裁切（仅渲染 floorY 以下区域并平滑向下淡出！）
+  float reflFade = 1.0;
+  if (u_legFx.w > -9000.0) {
+    float dy = v_world.y - u_legFx.w;
+    if (dy < -1.0) discard;
+    reflFade = exp(-max(0.0, dy) / 34.0) * smoothstep(-1.0, 5.0, dy);
+    if (reflFade < 0.01) discard;
+  }
+
+  // v7: 角膜穹顶折射 UV 偏移（仅 matType==3 虹膜，模拟玻璃球面角膜随视角微折射！）
+  vec2 uvS = v_uv;
+  if (u_matFx.x > 2.5 && u_matFx.x < 3.5) {
+    vec2 ec = v_uv - vec2(0.5, 0.5);
+    float r2 = clamp(dot(ec, ec) * 3.2, 0.0, 1.0);
+    vec2 refractOff = ec * (-0.035 * (1.0 - r2)) + vec2(u_matFx.y, -u_matFx.z) * 0.045 * (1.0 - r2 * 0.5);
+    uvS = clamp(v_uv + refractOff, vec2(0.01), vec2(0.99));
+  }
+
+  vec4 c = texture(u_tex, uvS); // Premultiplied Alpha
+  // 轻度景深柔化（最前景发束在大角度转头时呈现微距空气感）
+  if (u_strandFx.w > 0.01) {
+    float rad = 0.0022 * u_strandFx.w;
+    vec4 s1 = texture(u_tex, uvS + vec2(rad, 0.0));
+    vec4 s2 = texture(u_tex, uvS - vec2(rad, 0.0));
+    vec4 s3 = texture(u_tex, uvS + vec2(0.0, rad));
+    vec4 s4 = texture(u_tex, uvS - vec2(0.0, rad));
+    vec4 blurC = (c * 2.0 + s1 + s2 + s3 + s4) / 6.0;
+    c = mix(c, blurC, clamp(u_strandFx.w * 0.45, 0.0, 0.48));
+  }
+  if (c.a < u_alphaCutoff) discard;
+
+  vec3 rgb = c.rgb * u_tint;
+  float a = c.a * u_alpha * reflFade;
+  vec3 unpre0 = c.rgb / max(c.a, 0.001);
+  float lum0 = dot(unpre0, vec3(0.299, 0.587, 0.114));
+  vec3 Ldir = normalize(vec3(u_lightCfg.x, u_lightCfg.y, 0.84));
+
+  // 1) v7 真 3D 球颅头发着光：4 邻域发丝浮雕法线 + Kajiya-Kay 双瓣丝绸高光 + 实时转头法线旋转 + Fresnel 边缘光
+  if (u_matFx.x > 0.5 && u_matFx.x < 1.5) {
+    float hairBody = smoothstep(0.28, 0.56, lum0); // 严格保护深色二次元线稿！
+    // 4-tap UV 亮度梯度提取单束发丝微浮雕（Live2D Forge fiberResponse 思路，零额外贴图！）
+    float du = 0.0038, dv = 0.0038;
+    vec4 cR = texture(u_tex, clamp(uvS + vec2(du, 0.0), 0.0, 1.0));
+    vec4 cL = texture(u_tex, clamp(uvS - vec2(du, 0.0), 0.0, 1.0));
+    vec4 cD = texture(u_tex, clamp(uvS + vec2(0.0, dv), 0.0, 1.0));
+    vec4 cU = texture(u_tex, clamp(uvS - vec2(0.0, dv), 0.0, 1.0));
+    float lR = dot(cR.rgb / max(cR.a, 0.001), vec3(0.299, 0.587, 0.114));
+    float lL = dot(cL.rgb / max(cL.a, 0.001), vec3(0.299, 0.587, 0.114));
+    float lD = dot(cD.rgb / max(cD.a, 0.001), vec3(0.299, 0.587, 0.114));
+    float lU = dot(cU.rgb / max(cU.a, 0.001), vec3(0.299, 0.587, 0.114));
+    float gx = clamp((lR - lL) * 1.15, -0.26, 0.26);
+    float gy = clamp((lD - lU) * 0.90, -0.22, 0.22);
+
+    // 真实 3D 颅顶穹顶法线并随实时 yaw/pitch 旋转
+    vec2 hd = vec2((uvS.x - 0.5) * 1.68, (uvS.y - 0.36) * 1.18);
+    float hnz = sqrt(max(0.14, 1.0 - min(0.86, dot(hd, hd))));
+    float cy = cos(u_matFx.y), sy = sin(u_matFx.y);
+    float cp = cos(u_matFx.z), sp = sin(u_matFx.z);
+    vec3 n1 = vec3(hd.x * cy + hnz * sy, hd.y, -hd.x * sy + hnz * cy);
+    vec3 nRot = normalize(vec3(n1.x, n1.y * cp - n1.z * sp, n1.y * sp + n1.z * cp));
+    vec3 N = normalize(nRot + vec3(-gx, -gy, 0.0) * (0.72 * u_matFx.w * hairBody));
+
+    // 沿发丝走向（自发顶分缝 0.5,0.12 放射状垂落）计算 Kajiya-Kay 双瓣各向异性高光
+    vec2 rad = uvS - vec2(0.50, 0.12);
+    float rLen = max(0.06, length(rad));
+    vec3 T = normalize(vec3(rad.x / rLen, max(0.22, rad.y / rLen), 0.14));
+    T = normalize(T - N * dot(T, N));
+    vec3 H = normalize(Ldir + vec3(0.0, 0.0, 1.0));
+    vec3 T1 = normalize(T - N * 0.14);
+    vec3 T2 = normalize(T + N * 0.11);
+    float sinTH1 = sqrt(max(0.0, 1.0 - pow(dot(T1, H), 2.0)));
+    float sinTH2 = sqrt(max(0.0, 1.0 - pow(dot(T2, H), 2.0)));
+
+    float archV = 0.34 + 0.14 * pow(uvS.x - 0.5, 2.0) - u_matFx.z * 0.18;
+    float bandV = exp(-pow((uvS.y - archV) / 0.125, 2.0));
+    float bandU = exp(-pow((uvS.x - u_hairFx.y) / 0.30, 2.0));
+    float spec1 = pow(sinTH1, 34.0) * bandV * bandU * 0.18 * u_hairFx.x;
+    float spec2 = pow(sinTH2, 10.0) * bandV * 0.08 * u_hairFx.x;
+    // 保留微妙发丝纤维微对比 + 克制 3D 球面远侧明暗
+    float ndl = clamp(dot(N, Ldir), 0.0, 1.0);
+    float domeShade = mix(0.89, 1.06, ndl);
+    float sideGrad = (uvS.x - 0.5) * u_hairFx.z;
+    float farDim = 1.0 - max(0.0, sideGrad) * 0.13 * hairBody;
+    rgb *= mix(vec3(1.0), vec3(domeShade * farDim, domeShade * farDim * 0.992, mix(1.0, domeShade * farDim, 0.72)), hairBody * 0.85);
+    rgb += u_keyCol * (spec1 + spec2 * 0.55) * hairBody * c.a;
+    rgb += vec3(0.86, 0.78, 1.0) * (spec2 * 0.55) * hairBody * c.a;
+
+    // 柔和 Fresnel 轮廓边缘光（随光照场景分离发丝边缘，赋予真 2.5D 立体空气感！）
+    float fres = pow(1.0 - max(0.0, N.z), 2.7) * u_lightCfg.z * 0.20 * hairBody * smoothstep(0.08, 0.25, uvS.y);
+    rgb += u_rimCol * fres * c.a;
+
+    // 独立前景发束的圆柱法线强化（bangsHeroTip）
+    if (u_strandFx.z > 0.001) {
+      float cx = clamp((uvS.x - u_strandFx.x) / max(0.045, u_strandFx.y), -1.0, 1.0);
+      float cz = sqrt(max(0.10, 1.0 - cx * cx * 0.78));
+      vec3 Ns = normalize(vec3(cx * 0.85, (uvS.y - 0.44) * 0.22, cz));
+      float ndls = clamp(dot(Ns, Ldir), 0.0, 1.0);
+      float vCylFade = smoothstep(0.10, 0.34, uvS.y);
+      float cylShade = mix(1.0, mix(0.87, 1.08, ndls), hairBody * u_strandFx.z * vCylFade);
+      rgb *= vec3(cylShade, cylShade * 0.992, mix(1.0, cylShade, 0.74));
+    }
+
+    // 二次元刘海盖过眉眼处的柔透半透明（保留深色发梢轮廓）
+    if (u_hairFx.w > 0.001) {
+      float eyeBand = smoothstep(0.45, 0.62, uvS.y) * (1.0 - smoothstep(0.74, 0.86, uvS.y));
+      float centerSpan = smoothstep(0.20, 0.32, uvS.x) * (1.0 - smoothstep(0.68, 0.80, uvS.x));
+      float keep = 1.0 - eyeBand * centerSpan * hairBody * u_hairFx.w;
+      rgb *= keep;
+      a *= keep;
+    }
+  } else if (u_hairFx.x > 0.001) {
+    // 兼容关闭前发 3D 时的轻度高光回退
+    float hairBody = smoothstep(0.28, 0.58, lum0);
+    float archV = 0.35 + 0.14 * pow(uvS.x - 0.5, 2.0);
+    float sheen = exp(-pow((uvS.y - archV) / 0.095, 2.0)) * exp(-pow((uvS.x - u_hairFx.y) / 0.25, 2.0)) * hairBody * u_hairFx.x;
+    rgb += u_keyCol * sheen * c.a;
+  }
+
+  // 1B) v7 皮肤次表面散射 SSS + 柔和 3D 球面明暗（脸/颈/胸口/手臂，保护棕红线稿！）
+  if (u_matFx.x > 1.5 && u_matFx.x < 2.5) {
+    float skinBody = smoothstep(0.42, 0.72, lum0);
+    vec2 sd = vec2((uvS.x - 0.5) * 1.45, (uvS.y - 0.52) * 1.10);
+    float snz = sqrt(max(0.18, 1.0 - min(0.82, dot(sd, sd))));
+    float cy = cos(u_matFx.y), sy = sin(u_matFx.y);
+    vec3 Nskin = normalize(vec3(sd.x * cy + snz * sy, sd.y, -sd.x * sy + snz * cy));
+    float ndl = dot(Nskin, Ldir);
+    // 明暗交界带暖桃粉次表面散射（参考 Live2D Forge sssTerm）
+    float sssBand = exp(-pow((ndl - 0.36) / 0.36, 2.0)) * u_lightCfg.w * 0.055 * skinBody;
+    float skinShade = mix(0.94, 1.025, clamp(ndl * 0.5 + 0.5, 0.0, 1.0));
+    rgb *= mix(vec3(1.0), vec3(skinShade, skinShade * 0.996, mix(1.0, skinShade, 0.80)), skinBody);
+    rgb += vec3(1.0, 0.72, 0.66) * sssBand * c.a;
+    // 微妙暖光/月光环境润色与轮廓微边缘光
+    float rimS = pow(1.0 - max(0.0, Nskin.z), 3.0) * u_lightCfg.z * 0.08 * skinBody;
+    rgb += u_rimCol * rimS * c.a;
+  }
+
+  // 1C) v7 眼球虹膜：上眼睑柔和投影 + 下泪光微闪烁 + 角膜环境微反光（参考 Live2D Forge fxEye！）
+  if (u_matFx.x > 2.5 && u_matFx.x < 3.5) {
+    float blinkAmt = clamp(u_matFx.w, 0.0, 1.0);
+    float lidEdge = 0.28 + blinkAmt * 0.24;
+    float lidOcc = (1.0 - smoothstep(0.04, lidEdge, uvS.y)) * (0.28 + blinkAmt * 0.22);
+    rgb *= vec3(1.0 - lidOcc * 0.68, 1.0 - lidOcc * 0.78, 1.0 - lidOcc * 0.36);
+    // 下虹膜月牙清透泪光（赋予水灵二次元眼眸质感！）
+    float tearArc = exp(-pow((uvS.y - 0.76) / 0.09, 2.0)) * exp(-pow((uvS.x - 0.50) / 0.24, 2.0));
+    rgb += vec3(1.0, 0.96, 0.84) * tearArc * 0.14 * c.a;
+    // 顶部角膜柔和环境光晕
+    float iblTop = exp(-pow((uvS.y - 0.32) / 0.14, 2.0)) * exp(-pow((uvS.x - 0.44 - u_matFx.y * 0.18) / 0.22, 2.0));
+    rgb += u_keyCol * iblTop * 0.08 * c.a;
+  }
+
+  // 1D) v7 眼白上眼睑自然柔和阴影（消除眼白过平的“贴纸感”）
+  if (u_matFx.x > 3.5 && u_matFx.x < 4.5) {
+    float blinkAmt = clamp(u_matFx.w, 0.0, 1.0);
+    float sclOcc = (1.0 - smoothstep(0.06, 0.34 + blinkAmt * 0.22, uvS.y)) * (0.22 + blinkAmt * 0.18);
+    rgb *= vec3(1.0 - sclOcc * 0.55, 1.0 - sclOcc * 0.62, 1.0 - sclOcc * 0.26);
+  }
+
+  // 1E) v7 服饰轻度场景环境润色 + 轮廓边缘光（matType == 0.0 且有场景光效）
+  if (u_matFx.x < 0.5 && u_lightCfg.z > 0.01) {
+    float edgeGlow = pow(clamp(abs(uvS.x - 0.5) * 2.0, 0.0, 1.0), 3.2) * u_lightCfg.z * 0.065 * smoothstep(0.18, 0.55, lum0);
+    rgb = mix(rgb, rgb * mix(vec3(1.0), u_keyCol, 0.22), 0.75) + u_rimCol * edgeGlow * c.a;
+  }
+
+  // 2) v6: Panel 03 半透深紫细格纹哥特丝袜质感（平滑深入靴舌 v < 0.725，靠亮度阈值严格保护深色靴面与二次元描边！）
+  if (u_tights > 0.01) {
+    float aboveBoot = 1.0 - smoothstep(0.715, 0.742, v_uv.y);
+    vec3 unpre = rgb / max(c.a, 0.001);
+    float lum = dot(unpre, vec3(0.299, 0.587, 0.114));
+    // 严格保护深色描边与深紫靴面 (lum < 0.42)，仅对皮肤与浅紫袜体施加半透烟紫丝袜染色！
+    float legBody = smoothstep(0.42, 0.62, lum) * aboveBoot * u_tights;
+    // 圆柱边缘更深、中轴透肤略亮（丝袜真实透肉透光物理！）
+    float rimX = abs(v_uv.x - 0.50) * 2.0;
+    float edgeDen = clamp(0.46 + rimX * rimX * 0.42, 0.44, 0.86);
+    // 精细 45° 菱形网纹（贴合 Panel 03 细格纹丝袜风格）
+    float gx = v_uv.x * 13.0;
+    float gy = v_uv.y * 56.0;
+    float d1 = abs(fract((gx + gy) * 0.5) - 0.5);
+    float d2 = abs(fract((gx - gy) * 0.5) - 0.5);
+    float netLine = (1.0 - smoothstep(0.035, 0.095, min(d1, d2))) * 0.22;
+    // 统一消除原本淡紫及膝袜口横线与色差 (v ∈ [0.30, 0.42])，平滑过渡为连贯的半透暗紫烟熏连裤袜！
+    vec3 skinWarm = vec3(0.92, 0.80, 0.78);
+    float sockTopRim = exp(-pow((v_uv.y - 0.362) / 0.032, 2.0));
+    vec3 unpreClean = mix(unpre, max(unpre, vec3(0.86, 0.77, 0.83)), sockTopRim * 0.78);
+    vec3 baseUnified = mix(unpreClean, skinWarm * (0.86 + 0.14 * lum), smoothstep(0.30, 0.42, v_uv.y) * 0.68);
+    vec3 sheerCol = mix(baseUnified, vec3(0.24, 0.21, 0.34), clamp(edgeDen + netLine, 0.0, 0.90));
+    // 膝盖与小腿中脊微弱丝质柔和反光
+    float silkSpec = exp(-pow((v_uv.x - 0.50) / 0.16, 2.0)) * 0.065 * (1.0 - netLine);
+    sheerCol += vec3(0.76, 0.70, 0.88) * silkSpec;
+    rgb = mix(rgb, sheerCol * c.a, legBody);
+  }
+
+  // 3) 腿部触手勒痕 AO 暗边 + 隆起边缘柔和皮肤反光（强化“真实紧勒肉感”！）
+  if (u_legFx.z > 0.001) {
+    float ao = 0.0;
+    float specBulge = 0.0;
+    if (u_legFx.x > 0.01) {
+      float d0 = abs(v_uv.y - u_legFx.x);
+      // 勒痕两侧紧贴边缘的深紫红 AO 凹槽阴影
+      ao = max(ao, exp(-pow((d0 - 0.022) / 0.014, 2.0)) * 0.22 + exp(-pow(d0 / 0.022, 2.0)) * 0.14);
+      specBulge = max(specBulge, exp(-pow((d0 - 0.044) / 0.015, 2.0)) * 0.055);
+    }
+    if (u_legFx.y > 0.01) {
+      float d1 = abs(v_uv.y - u_legFx.y);
+      ao = max(ao, exp(-pow((d1 - 0.020) / 0.014, 2.0)) * 0.20 + exp(-pow(d1 / 0.020, 2.0)) * 0.12);
+      specBulge = max(specBulge, exp(-pow((d1 - 0.040) / 0.015, 2.0)) * 0.048);
+    }
+    ao *= u_legFx.z;
+    // 暖紫玫瑰皮肤受压暗影
+    rgb *= vec3(1.0 - ao * 0.72, 1.0 - ao * 0.96, 1.0 - ao * 0.42);
+    rgb += vec3(1.0, 0.93, 0.96) * specBulge * u_legFx.z * c.a;
+  }
+
+  outColor = vec4(rgb * u_alpha * reflFade, a);
+}`;
+
+// Shader 1B: 3D Volumetric Helical Tentacle Tube Shader (cylindrical normal + depth occlusion + specular rim!)
+const RIBBON_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+layout(location = 1) in vec2 a_uv;
+layout(location = 2) in float a_z;
+layout(location = 3) in float a_occl;
+uniform vec2 u_res;
+uniform vec3 u_cam;
+out vec2 v_uv;
+out float v_z;
+out float v_occl;
+void main() {
+  vec2 sp = a_pos * u_cam.z + u_cam.xy;
+  vec2 ndc = (sp / u_res) * 2.0 - 1.0;
+  gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  v_uv = a_uv;
+  v_z = a_z;
+  v_occl = a_occl;
+}`;
+
+const RIBBON_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+in float v_z;
+in float v_occl;
+uniform sampler2D u_tex;
+uniform float u_alpha;
+out vec4 outColor;
+void main() {
+  vec4 c = texture(u_tex, v_uv);
+  if (c.a < 0.008) discard;
+  vec3 rgb = c.rgb;
+  // 1) 轻柔二次元圆柱法线光照（忠实保留手绘展开贴图的原画笔触与色彩，仅补强立体圆润感！）
+  float ny = clamp((v_uv.y - 0.50) / 0.36, -1.0, 1.0);
+  float nz = sqrt(max(0.14, 1.0 - ny * ny));
+  vec3 N = normalize(vec3(0.0, ny, nz));
+  vec3 L = normalize(vec3(-0.22, -0.42, 0.88));
+  float ndl = clamp(dot(N, L), 0.0, 1.0);
+  float tubeShade = mix(0.86, 1.08, ndl);
+  // 2) 随 z 深度平滑遮挡暗化（绕到腿后自然融入深紫阴影，z=0 处 100% 连续无明暗跳变！）
+  float zFactor = smoothstep(-0.85, 0.38, v_z);
+  float depthShade = mix(0.58, 1.03, zFactor) * (1.0 - v_occl * 0.30);
+  vec3 tint = vec3(depthShade * 0.96, depthShade * 0.93, mix(1.0, depthShade, 0.74));
+  rgb = rgb * tubeShade * tint;
+  // 3) 前段轻柔湿润高光（克制自然，告别霓虹塑料感！）
+  float frontBoost = smoothstep(0.10, 0.75, v_z);
+  float rimSpec = pow(max(0.0, dot(N, normalize(vec3(0.0, -0.58, 0.81)))), 16.0) * 0.12 * frontBoost;
+  rgb += vec3(0.96, 0.91, 1.0) * rimSpec * c.a;
+  outColor = vec4(rgb * u_alpha, c.a * u_alpha);
+}`;
+
+// Shader 2: Solid Lines / Points Overlay
+const LINE_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+uniform vec2 u_res;
+uniform vec3 u_cam;
+uniform float u_pointSize;
+void main() {
+  vec2 sp = a_pos * u_cam.z + u_cam.xy;
+  vec2 ndc = (sp / u_res) * 2.0 - 1.0;
+  gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  gl_PointSize = u_pointSize;
+}`;
+const LINE_FS = `#version 300 es
+precision highp float;
+uniform vec4 u_color;
+out vec4 outColor;
+void main() {
+  outColor = vec4(u_color.rgb * u_color.a, u_color.a);
+}`;
+
+// Shader 3: Per-Vertex Soft Gradient RGBA (studio floor, horizon, dual boot shadows & feathered tentacle/skirt shadows!)
+const GRAD_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+layout(location = 1) in vec4 a_col;
+uniform vec2 u_res;
+uniform vec3 u_cam;
+out vec4 v_col;
+void main() {
+  vec2 sp = a_pos * u_cam.z + u_cam.xy;
+  vec2 ndc = (sp / u_res) * 2.0 - 1.0;
+  gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  v_col = a_col;
+}`;
+const GRAD_FS = `#version 300 es
+precision highp float;
+in vec4 v_col;
+out vec4 outColor;
+void main() {
+  outColor = vec4(v_col.rgb * v_col.a, v_col.a);
+}`;
+
+const texProg = createProgram(TEX_VS, TEX_FS);
+const ribbonProg = createProgram(RIBBON_VS, RIBBON_FS);
+const lineProg = createProgram(LINE_VS, LINE_FS);
+const gradProg = createProgram(GRAD_VS, GRAD_FS);
+
+const uTex = {
+  res: gl.getUniformLocation(texProg, "u_res"),
+  cam: gl.getUniformLocation(texProg, "u_cam"),
+  tex: gl.getUniformLocation(texProg, "u_tex"),
+  alpha: gl.getUniformLocation(texProg, "u_alpha"),
+  cutoff: gl.getUniformLocation(texProg, "u_alphaCutoff"),
+  tint: gl.getUniformLocation(texProg, "u_tint"),
+  hairFx: gl.getUniformLocation(texProg, "u_hairFx"),
+  strandFx: gl.getUniformLocation(texProg, "u_strandFx"),
+  legFx: gl.getUniformLocation(texProg, "u_legFx"),
+  tights: gl.getUniformLocation(texProg, "u_tights"),
+  lightCfg: gl.getUniformLocation(texProg, "u_lightCfg"),
+  matFx: gl.getUniformLocation(texProg, "u_matFx"),
+  keyCol: gl.getUniformLocation(texProg, "u_keyCol"),
+  rimCol: gl.getUniformLocation(texProg, "u_rimCol"),
+};
+const uRibbon = {
+  res: gl.getUniformLocation(ribbonProg, "u_res"),
+  cam: gl.getUniformLocation(ribbonProg, "u_cam"),
+  tex: gl.getUniformLocation(ribbonProg, "u_tex"),
+  alpha: gl.getUniformLocation(ribbonProg, "u_alpha"),
+};
+const uLine = {
+  res: gl.getUniformLocation(lineProg, "u_res"),
+  cam: gl.getUniformLocation(lineProg, "u_cam"),
+  color: gl.getUniformLocation(lineProg, "u_color"),
+  pointSize: gl.getUniformLocation(lineProg, "u_pointSize"),
+};
+const uGrad = {
+  res: gl.getUniformLocation(gradProg, "u_res"),
+  cam: gl.getUniformLocation(gradProg, "u_cam"),
+};
+
+// Reusable VAOs & VBOs
+const meshVAO = gl.createVertexArray();
+const meshVBO = gl.createBuffer();
+const meshIBO = gl.createBuffer();
+gl.bindVertexArray(meshVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, meshVBO);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIBO);
+
+const ribbonVAO = gl.createVertexArray();
+const ribbonVBO = gl.createBuffer();
+gl.bindVertexArray(ribbonVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, ribbonVBO);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 8);
+gl.enableVertexAttribArray(2);
+gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 16);
+gl.enableVertexAttribArray(3);
+gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 24, 20);
+
+const lineVAO = gl.createVertexArray();
+const lineVBO = gl.createBuffer();
+gl.bindVertexArray(lineVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
+
+const gradVAO = gl.createVertexArray();
+const gradVBO = gl.createBuffer();
+gl.bindVertexArray(gradVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, gradVBO);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8);
+gl.bindVertexArray(null);
+
+const GRID_CACHE = new Map();
+function getGridTopology(cols, rows) {
+  const key = `${cols}x${rows}`;
+  if (GRID_CACHE.has(key)) return GRID_CACHE.get(key);
+  const triIdx = [], wireIdx = [];
+  const stride = cols + 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i0 = r * stride + c, i1 = i0 + 1, i2 = i0 + stride, i3 = i2 + 1;
+      triIdx.push(i0, i1, i2, i1, i3, i2);
+      wireIdx.push(i0, i1, i0, i2, i1, i2);
+      if (c === cols - 1) wireIdx.push(i1, i3);
+      if (r === rows - 1) wireIdx.push(i2, i3);
+    }
+  }
+  const vCount = (cols + 1) * (rows + 1);
+  const topo = {
+    cols, rows, vCount,
+    triIndices: new Uint16Array(triIdx),
+    wireIndices: new Uint16Array(wireIdx),
+    verts: new Float32Array(vCount * 4),
+  };
+  GRID_CACHE.set(key, topo);
+  return topo;
+}
+
+const TEX = {};
+function createTextureFromImage(img) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return { tex, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, src: img.src };
+}
+function loadAllTextures() {
+  const promises = [];
+  for (const [k, v] of Object.entries(ASSETS_DATA)) {
+    if (k === "_meta") continue;
+    if (Array.isArray(v)) {
+      TEX[k] = new Array(v.length);
+      v.forEach((item, idx) => {
+        promises.push(new Promise((res) => {
+          const im = new Image();
+          im.onload = () => { TEX[k][idx] = createTextureFromImage(im); res(); };
+          im.src = item.src;
+        }));
+      });
+    } else if (v && v.src) {
+      promises.push(new Promise((res) => {
+        const im = new Image();
+        im.onload = () => { TEX[k] = createTextureFromImage(im); res(); };
+        im.src = v.src;
+      }));
+    }
+  }
+  return Promise.all(promises);
+}
+
+// =========================================================================
+// 4. 通用绘制原语：ArtMesh / Volumetric 3D Ribbon / Soft Gradient Ellipse & Floor
+// =========================================================================
+let frameVertexCount = 0;
+let frameDrawCalls = 0;
+let curViewW = 1, curViewH = 1, curCamX = 0, curCamY = 0, curCamScale = 1;
+const wireframeQueue = [];
+const rigOverlayPoints = [];
+const rigOverlayLines = [];
+
+let curLightCfg = [-0.36, -0.34, 0.92, 0.72];
+let curKeyCol = [0.99, 0.95, 1.00];
+let curRimCol = [0.76, 0.66, 1.00];
+
+// v9: 绝对安全的全模板缓冲清零（防止先前 stencilMask(0x00) 导致 gl.clear(STENCIL_BUFFER_BIT) 失效！）
+function clearStencilAll() {
+  gl.stencilMask(0xFF);
+  gl.clearStencil(0);
+  gl.clear(gl.STENCIL_BUFFER_BIT);
+}
+
+// v9: 二次元正片叠底阴影混合模式（Premultiplied Alpha 精确恒等式：dst * mix(1, srcRgb, srcA)！）
+function setMultiplyBlend(on) {
+  if (on) gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+  else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+
+function drawArtMesh(texObj, cols, rows, deformFn, opts = {}) {
+  if (!texObj) return;
+  const {
+    alpha = 1.0, cutoff = 0.005, tint = [1, 1, 1],
+    hairFx = [0, 0.5, 0, 0],
+    strandFx = [0.5, 0.15, 0, 0],
+    legFx = [0, 0, 0, -99999],
+    tights = 0.0,
+    matFx = [0, 0, 0, 0],
+    uMin = 0.0, uMax = 1.0,
+    wireColor = null, recordWire = true,
+  } = opts;
+  const topo = getGridTopology(cols, rows);
+  const verts = topo.verts;
+  let ptr = 0;
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows;
+    for (let c = 0; c <= cols; c++) {
+      const u = uMin + (c / cols) * (uMax - uMin);
+      const pt = deformFn(u, v);
+      verts[ptr++] = pt[0];
+      verts[ptr++] = pt[1];
+      verts[ptr++] = u;
+      verts[ptr++] = v;
+    }
+  }
+  frameVertexCount += topo.vCount;
+  frameDrawCalls++;
+
+  gl.useProgram(texProg);
+  gl.uniform2f(uTex.res, curViewW, curViewH);
+  gl.uniform3f(uTex.cam, curCamX, curCamY, curCamScale);
+  gl.uniform1f(uTex.alpha, alpha);
+  gl.uniform1f(uTex.cutoff, cutoff);
+  gl.uniform3f(uTex.tint, tint[0], tint[1], tint[2]);
+  gl.uniform4f(uTex.hairFx, hairFx[0], hairFx[1], hairFx[2], hairFx[3]);
+  gl.uniform4f(uTex.strandFx, strandFx[0], strandFx[1], strandFx[2], strandFx[3]);
+  gl.uniform4f(uTex.legFx, legFx[0], legFx[1], legFx[2], legFx[3]);
+  gl.uniform1f(uTex.tights, tights);
+  gl.uniform4f(uTex.lightCfg, curLightCfg[0], curLightCfg[1], curLightCfg[2], curLightCfg[3]);
+  gl.uniform4f(uTex.matFx, matFx[0], matFx[1], matFx[2], matFx[3]);
+  gl.uniform3f(uTex.keyCol, curKeyCol[0], curKeyCol[1], curKeyCol[2]);
+  gl.uniform3f(uTex.rimCol, curRimCol[0], curRimCol[1], curRimCol[2]);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texObj.tex);
+  gl.uniform1i(uTex.tex, 0);
+
+  gl.bindVertexArray(meshVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, meshVBO);
+  gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STREAM_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIBO);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, topo.triIndices, gl.STREAM_DRAW);
+  gl.drawElements(gl.TRIANGLES, topo.triIndices.length, gl.UNSIGNED_SHORT, 0);
+
+  if (recordWire && (state.mode === "mesh" || wireColor)) {
+    const copy = new Float32Array(topo.vCount * 2);
+    for (let i = 0; i < topo.vCount; i++) {
+      copy[i * 2] = verts[i * 4];
+      copy[i * 2 + 1] = verts[i * 4 + 1];
+    }
+    wireframeQueue.push({ xy: copy, indices: topo.wireIndices, color: wireColor || [0.38, 0.92, 0.85, 0.40] });
+  }
+}
+
+// Draw 3D volumetric cylindrical tentacle triangle strip (6 floats/vert: x, y, u, v, z, occl)
+function drawVolumetricRibbon(texObj, verts6, opts = {}) {
+  if (!texObj || verts6.length < 24) return;
+  const { alpha = 0.995 } = opts;
+  const vCount = verts6.length / 6;
+  frameVertexCount += vCount;
+  frameDrawCalls++;
+
+  gl.useProgram(ribbonProg);
+  gl.uniform2f(uRibbon.res, curViewW, curViewH);
+  gl.uniform3f(uRibbon.cam, curCamX, curCamY, curCamScale);
+  gl.uniform1f(uRibbon.alpha, alpha);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texObj.tex);
+  gl.uniform1i(uRibbon.tex, 0);
+
+  gl.bindVertexArray(ribbonVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, ribbonVBO);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts6), gl.STREAM_DRAW);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, vCount);
+
+  if (state.mode === "mesh") {
+    const lines = [];
+    for (let i = 0; i < vCount - 2; i++) {
+      const ax = verts6[i * 6], ay = verts6[i * 6 + 1];
+      const bx = verts6[(i + 1) * 6], by = verts6[(i + 1) * 6 + 1];
+      const cx = verts6[(i + 2) * 6], cy = verts6[(i + 2) * 6 + 1];
+      lines.push(ax, ay, bx, by, ax, ay, cx, cy);
+    }
+    drawLinesRaw(lines, [0.84, 0.56, 1.0, 0.48], gl.LINES);
+  }
+}
+
+function drawGradData(data, mode) {
+  if (!data.length) return;
+  frameDrawCalls++;
+  gl.useProgram(gradProg);
+  gl.uniform2f(uGrad.res, curViewW, curViewH);
+  gl.uniform3f(uGrad.cam, curCamX, curCamY, curCamScale);
+  gl.bindVertexArray(gradVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gradVBO);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
+  gl.drawArrays(mode, 0, data.length / 6);
+}
+
+// Soft radial-falloff rotated ellipse (for tilted boot footprint AO shadows & stage glow!)
+function drawSoftEllipse(cx, cy, rx, ry, innerRGBA, outerRGBA = [0, 0, 0, 0], segs = 36, rotRad = 0) {
+  const data = [cx, cy, innerRGBA[0], innerRGBA[1], innerRGBA[2], innerRGBA[3]];
+  const ca = Math.cos(rotRad), sa = Math.sin(rotRad);
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const ex = Math.cos(a) * rx;
+    const ey = Math.sin(a) * ry;
+    data.push(
+      cx + ex * ca - ey * sa,
+      cy + ex * sa + ey * ca,
+      outerRGBA[0], outerRGBA[1], outerRGBA[2], outerRGBA[3]
+    );
+  }
+  drawGradData(data, gl.TRIANGLE_FAN);
+}
+
+// Soft elliptical ring line (subtle studio pedestal cue)
+function drawEllipseRing(cx, cy, rx, ry, color, segs = 48) {
+  const pts = [];
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    pts.push(cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry, cx + Math.cos(a1) * rx, cy + Math.sin(a1) * ry);
+  }
+  drawLinesRaw(pts, color, gl.LINES);
+}
+
+function drawLinesRaw(xyArray, color, mode = gl.LINES, pointSize = 7.0) {
+  if (!xyArray.length) return;
+  frameDrawCalls++;
+  gl.useProgram(lineProg);
+  gl.uniform2f(uLine.res, curViewW, curViewH);
+  gl.uniform3f(uLine.cam, curCamX, curCamY, curCamScale);
+  gl.uniform4f(uLine.color, color[0], color[1], color[2], color[3]);
+  gl.uniform1f(uLine.pointSize, pointSize);
+  gl.bindVertexArray(lineVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
+  gl.bufferData(gl.ARRAY_BUFFER, xyArray instanceof Float32Array ? xyArray : new Float32Array(xyArray), gl.STREAM_DRAW);
+  gl.drawArrays(mode, 0, xyArray.length / 2);
+}
+
+// =========================================================================
+// 5. 核心解剖变形数学：±18° 球面分层转头 / 3 段 FK 手臂 / 7 骨背后触手 / 2-DOF IK 双腿
+// =========================================================================
+function rot2d(x, y, rad) {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return [x * c - y * s, x * s + y * c];
+}
+function smootherstep01(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+function easeInOutQuad(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+// 查询预计算的 64 行真实腿部轮廓边界 [uL, uR]
+function sampleLegContour(profile, vLeg) {
+  if (!profile || !profile.uL || !profile.uL.length) return [0.16, 0.84];
+  const n = profile.uL.length;
+  const f = Math.max(0, Math.min(1, vLeg)) * (n - 1);
+  const i0 = Math.floor(f), i1 = Math.min(n - 1, i0 + 1), t = f - i0;
+  return [
+    profile.uL[i0] + (profile.uL[i1] - profile.uL[i0]) * t,
+    profile.uR[i0] + (profile.uR[i1] - profile.uR[i0]) * t,
+  ];
+}
+
+// =========================================================================
+// v7: 真 3D 球颅多壳透视投影引擎（参考 Live2D Forge head3d_k2d.js）
+// 彻底解决前发像"A4 纸平面"的问题：前额中心前凸 +68px，太阳穴/发卡处向后包裹至 +26px，
+// 远侧自动收卷压缩、近侧展露立体发量、低头颅顶穹隆自然膨出、中性正脸 persp===1.000 零畸变！
+// =========================================================================
+function faceEllipsoidZ(dx, dy) {
+  const cfg = STUDIO_CONFIG.head3D;
+  const uS = Math.min(1.0, Math.abs(dx) / cfg.faceSkullR);
+  const vS = Math.min(1.0, Math.abs(dy) / 94.0);
+  return cfg.faceZMax * Math.cos(Math.PI * 0.5 * uS) * (0.72 + 0.28 * Math.cos(Math.PI * 0.5 * vS));
+}
+
+function bangsDomeZ(dx, dy, u, v, depthMult) {
+  const cfg = STUDIO_CONFIG.head3D;
+  const uH = Math.min(1.0, Math.abs(dx) / cfg.bangsDomeR);
+  const crownUp = Math.max(0.0, (-dy - 10.0) / 110.0);
+  const vCrown = Math.min(1.0, crownUp);
+  // 柔和饱满的 3D 颅穹曲面：太阳穴处仍保持正 Z >= +22px（cos 系数 0.78），确保大角度转头时远侧轮廓圆润饱满、绝不塌陷成竖直纸墙！
+  let zDome = cfg.bangsZMax * Math.cos(Math.PI * 0.5 * uH * 0.78) * (0.68 + 0.32 * Math.cos(Math.PI * 0.5 * vCrown * 0.88));
+
+  const centerBell = Math.cos(Math.PI * 0.5 * Math.min(1.0, Math.abs(dx) / 70.0));
+  const rootContact = smootherstep01((v - 0.14) / 0.18) * (1.0 - smootherstep01((v - 0.34) / 0.22));
+  const tipStandOff = smootherstep01((v - 0.36) / 0.32) * (1.0 - smootherstep01((v - 0.80) / 0.20));
+  const zFace = faceEllipsoidZ(dx, dy);
+  zDome = zDome * (1.0 - 0.18 * rootContact) + (zFace + 4.5) * (0.18 * rootContact);
+  zDome += (5.0 * tipStandOff * centerBell + 3.5 * centerBell) * depthMult;
+  return zDome;
+}
+
+function projectHead3D(lx, ly, shell, ctxH, extra = null) {
+  const cfg = STUDIO_CONFIG.head3D;
+  const { cosY, sinY, cosP, sinP, azRad, lean, headOriginX, headOriginY, headScale, headTx, headTy } = ctxH;
+  const depthMult = extra && typeof extra.depthMult === "number" ? extra.depthMult : state.hairDepth;
+  const u = extra && typeof extra.u === "number" ? extra.u : 0.5;
+  const v = extra && typeof extra.v === "number" ? extra.v : 0.5;
+  const zOff = extra && typeof extra.zOff === "number" ? extra.zOff : 0.0;
+
+  let px = lx;
+  let py = ly - cfg.pivotYOff; // 相对 3D 球颅枢轴 (0, -18)
+  let z0 = 0.0;
+
+  if (shell === "face") {
+    z0 = faceEllipsoidZ(px, py) + zOff;
+    // 下颌轮廓微调：保持二次元利落小 V 脸，绝不橡皮泥 S 扭曲
+    const jawW = smootherstep01((py - 12.0) / 48.0) * Math.exp(-(px * px) / 1800.0);
+    px += sinY * 4.2 * jawW;
+  } else if (shell === "feature") {
+    z0 = faceEllipsoidZ(px, py) + 2.8 + zOff;
+  } else if (shell === "bangsShadow") {
+    // 额头投影直接贴合在 3D 脸部椭球表面上，随转头与光向自然弯绕额头与眉骨！
+    z0 = faceEllipsoidZ(px, py) + 1.5 + zOff;
+  } else if (shell === "hairCrown" || shell === "sideBangs" || shell === "centerBangs" || shell === "bangs" || shell === "bangsBack" || shell === "bangsHero") {
+    if (state.hair3D) {
+      // v9: 克制自然的真实多层 Z 阶梯分离（发冠 -2 -> 两边刘海 -3.5 -> 正中前刘海 +5.5 -> 前景主发梢 +11.5）
+      // 保留清晰多层视差的同时，保证所有外侧发束 Z 始终为正值，彻底消除远侧头发扁平竖直塌陷！
+      let tierZ = 0.0;
+      if (shell === "hairCrown") tierZ = -2.0 * depthMult;
+      else if (shell === "sideBangs") tierZ = -3.5 * depthMult;
+      else if (shell === "centerBangs" || shell === "bangs") tierZ = 5.5 * depthMult;
+      else if (shell === "bangsBack") tierZ = 0.5 * depthMult;
+      else if (shell === "bangsHero") tierZ = 11.5 * depthMult;
+
+      z0 = Math.max(16.0, bangsDomeZ(px, py, u, v, depthMult) + tierZ + zOff);
+
+      // Issue #4: 两边刘海柔和外扩绕开眼眶与脸颊（绝不切入眼球或侵入脸部！）
+      if (shell === "sideBangs") {
+        const sDir = extra && extra.side ? extra.side : Math.sign(px);
+        const lowerCheek = smootherstep01((v - 0.34) / 0.40);
+        px += sDir * 5.2 * lowerCheek;
+        const nearOpen = Math.max(0.0, -sDir * sinY);
+        px += sDir * 3.8 * nearOpen * lowerCheek;
+      }
+
+      // 温和的 3D 远侧球面微收 & 近侧微展（严禁过度挤压把远侧头发压成竖直平面墙！）
+      const sideBoost = smootherstep01((Math.abs(px) - 26.0) / 54.0);
+      const prod = px * sinY; // >0 为远侧，<0 为近侧
+      const farAmt = Math.max(0.0, prod) / cfg.R0;
+      const nearAmt = Math.max(0.0, -prod) / cfg.R0;
+      px -= Math.sign(px) * 1.8 * sideBoost * farAmt * Math.min(1.2, depthMult);
+      z0 = Math.max(14.0, z0 - 3.2 * sideBoost * farAmt * Math.min(1.2, depthMult) + 4.5 * sideBoost * nearAmt * Math.min(1.2, depthMult));
+      // 低头时颅顶穹隆自然弧曲
+      const downAmt = Math.max(0.0, -sinP);
+      const crownMask = 1.0 - smootherstep01((v - 0.12) / 0.42);
+      py -= 9.5 * downAmt * crownMask * Math.min(1.2, depthMult);
+      z0 -= 12.0 * downAmt * crownMask * Math.min(1.2, depthMult);
+    } else {
+      z0 = 58.0 + zOff * 0.2;
+    }
+  } else if (shell === "sideLock") {
+    const uSide = Math.min(1.0, Math.abs(px) / 98.0);
+    z0 = 18.0 * Math.cos(Math.PI * 0.5 * uSide) - 16.0 * smootherstep01((v - 0.16) / 0.62) + zOff;
+    // 强化 faceGuard：鬓发/耳畔发带严格贴合耳后与脸颊外缘，绝不向内侵入人脸或遮挡眼角！
+    const side = extra && extra.side ? extra.side : Math.sign(px);
+    const lowerW = smootherstep01((v - 0.12) / 0.50);
+    const farS = Math.max(0.0, side * sinY);
+    const nearS = Math.max(0.0, -side * sinY);
+    if (extra && extra.isRibbon) {
+      // 耳侧发饰（如樱花蝴蝶结）在近侧柔和外扩护颊，远侧自然收至耳后由脸颊遮挡！
+      px += side * (4.0 + 7.5 * nearS);
+      px -= side * 3.0 * farS;
+      z0 -= 14.0 * farS;
+    } else {
+      px += side * (3.5 + 5.5 * nearS) * lowerW;
+      px -= side * 5.0 * farS * lowerW;
+      z0 -= 11.0 * farS;
+    }
+  } else if (shell === "twinTails") {
+    z0 = -24.0 - 16.0 * smootherstep01((v - 0.15) / 0.70) + zOff;
+  } else if (shell === "backHair") {
+    const uB = Math.min(1.0, Math.abs(px) / 130.0);
+    z0 = -38.0 - 14.0 * Math.cos(Math.PI * 0.5 * uB) + zOff;
+  } else {
+    z0 = 40.0 + zOff;
+  }
+
+  // 真 3D Yaw (绕 Y) -> Pitch (绕 X) 旋转
+  const x1 = px * cosY + z0 * sinY;
+  const z1 = -px * sinY + z0 * cosY;
+  const y2 = py * cosP - z1 * sinP;
+  const z2 = py * sinP + z1 * cosP;
+
+  // 透视近大远小投影：使用 deltaZ = (z2 - z0)，确保正脸 (0°,0°) 100.000% 零畸变，转头自动真实近大远小！
+  const persp = cfg.fLens / Math.max(cfg.fLens * 0.48, cfg.fLens - (z2 - z0));
+  let sx = x1 * persp;
+  let sy = y2 * persp + cfg.pivotYOff;
+
+  if (lean > 0.001) {
+    const nx = Math.max(-1.4, Math.min(1.4, lx / 82));
+    const ny = Math.max(-1.4, Math.min(1.4, ly / 96));
+    const trap = 1.0 + lean * (0.075 - ny * 0.095);
+    const r2 = Math.min(1.8, nx * nx + ny * ny);
+    const barrel = 1.0 + lean * 0.038 * Math.exp(-r2 * 0.9);
+    sx *= trap * barrel;
+    sy *= (1.0 + lean * 0.025 * (1.0 - ny * 0.35)) * barrel;
+  }
+
+  const [rx, ry] = rot2d(sx * headScale, sy * headScale, azRad);
+  return [headOriginX + headTx + rx, headOriginY + headTy + ry];
+}
+
+// 兼容别名
+function transformHeadSpherical(lx, ly, ctxH, depthCoeff = 1.0, isFaceContour = false) {
+  const shell = isFaceContour ? "face" : (depthCoeff < 0 ? "backHair" : (depthCoeff < 0.5 ? "sideLock" : "feature"));
+  return projectHead3D(lx, ly, shell, ctxH);
+}
+function transformHeadPoint(lx, ly, ctxH) {
+  return projectHead3D(lx, ly, "feature", ctxH);
+}
+
+// P2: 真实三段手臂 FK 蒙皮（盂肱肩峰枢轴 -> 检测肘部 -> 检测蕾丝手腕/手掌）
+function deformArm3Seg(u, v, w, h, meta, shWorldX, shWorldY, shAng, elAng, wrAng) {
+  const sU = meta ? meta.shoulderU : 0.5;
+  const sV = meta ? meta.shoulderV : 0.10;
+  const eU = meta ? meta.elbowU : 0.5;
+  const eV = meta ? meta.elbowV : 0.43;
+  const wU = meta ? meta.wristU : 0.5;
+  const wV = meta ? meta.wristV : 0.69;
+
+  // 局部坐标以盂肱肩关节 (sU, sV) 为原点
+  const lx = (u - sU) * w;
+  const ly = (v - sV) * h;
+  const eLocalX = (eU - sU) * w;
+  const eLocalY = (eV - sV) * h;
+  const wLocalX = (wU - sU) * w;
+  const wLocalY = (wV - sV) * h;
+
+  let px, py;
+  if (v <= eV) {
+    [px, py] = rot2d(lx, ly, shAng);
+  } else {
+    const [ex, ey] = rot2d(eLocalX, eLocalY, shAng);
+    const tEl = smootherstep01((v - eV) / Math.max(0.08, wV - eV));
+    const ang1 = shAng + elAng * (0.25 + 0.75 * tEl);
+    if (v <= wV) {
+      const [dx, dy] = rot2d(lx - eLocalX, ly - eLocalY, ang1);
+      px = ex + dx;
+      py = ey + dy;
+    } else {
+      const [wx0, wy0] = rot2d(wLocalX - eLocalX, wLocalY - eLocalY, shAng + elAng);
+      const tWr = smootherstep01((v - wV) / Math.max(0.08, 1.0 - wV));
+      const [dx, dy] = rot2d(lx - wLocalX, ly - wLocalY, shAng + elAng + wrAng * tWr);
+      px = ex + wx0 + dx;
+      py = ey + wy0 + dy;
+    }
+  }
+  return [shWorldX + px, shWorldY + py];
+}
+
+// P5: 背后主触手 7 骨链行波 FFD 变形（根部藏于腰后与裙下，行波 A(s)*sin(wt - k*s) 由根部传向卷曲末梢！）
+function deformBackTentacleChain(u, v, w, h, side, ox, oy, baseRot, t, amp, bodyLag, pullX, pullY) {
+  // 根部位于靠近腰部的内侧中段（左触手在右侧 u≈0.88,v≈0.44；右触手在左侧 u≈0.12,v≈0.44）
+  const rootU = side < 0 ? 0.88 : 0.12;
+  const rootV = 0.44;
+  // 计算沿触手延伸的归一化弧长参数 s ∈ [0, 1]（上下两根触手翼均从根部向外平滑增幅）
+  const du = (u - rootU) * 1.08;
+  const dv = (v - rootV) * 1.18;
+  const s = Math.min(1.0, Math.hypot(du, dv));
+  const env = Math.pow(s, 1.55); // A(s) 向尖端递增
+
+  // 7 节离散骨骼角度累积叠加，再插值驱动网格（呈现真实多关节柔软蜿蜒，彻底告别整体刚体摇晃！）
+  const N_BONES = 7;
+  const phase = side < 0 ? 0.0 : 2.15;
+  const waveBase = Math.sin(t * 2.15 - s * 4.8 + phase) * 13.5 * env * amp;
+  const waveHi = Math.sin(t * 3.55 - s * 7.2 + phase * 1.3) * 3.8 * env * amp;
+  // 呼吸卷曲（4.8s 周期柔和收放）
+  const curlBreath = Math.sin(t * (Math.PI * 2 / 4.8) + phase) * 5.2 * Math.pow(s, 2.0) * amp;
+  // 身体摆动按弧长产生递增相位延迟（跟随动作）
+  const swayFollow = bodyLag * 0.72 * env;
+
+  const lx0 = (u - 0.5) * w;
+  const ly0 = (v - 0.5) * h;
+  const localRot = baseRot + Math.sin(t * 1.55 - s * 2.6 + phase) * 0.065 * env * amp;
+  const tx = lx0 + waveBase + waveHi + side * curlBreath + swayFollow + pullX * env;
+  const ty = ly0 + Math.cos(t * 1.95 - s * 4.4 + phase) * 8.2 * env * amp - Math.abs(curlBreath) * 0.35 + pullY * env;
+  const [rx, ry] = rot2d(tx, ty, localRot);
+  return [ox + rx, oy + ry];
+}
+
+// v7: 精确 3 段腿部平滑蒙皮（髋 -> 膝 -> 踝 -> 靴底）
+// 当 isPlanted=true 时：脚踝 (v=ankleV) 精确锁定于世界地面锚点 (0.000px 零滑步)，
+// 垂直微屈膝以“正面 Z 轴前屈透视缩短 (axialScale)”为主 + 极轻柔 ≤2° 膝部舒展，
+// 彻底杜绝 2D 正视图中大角度侧向弯膝造成的 O 型腿穿帮，同时整只靴底 100% 平踏地面！
+function deformLimb3Zone(
+  u, v, w, h, hipX, hipY, hipRot, kneeRot, ankleRot,
+  kneeV = 0.43, ankleV = 0.78, squeezeBands = null, soleSquash = 0, isPlanted = false, axialScale = 1.0
+) {
+  let lx = (u - 0.5) * w;
+  let ly = v * h;
+  if (squeezeBands) {
+    const bulgeStr = STUDIO_CONFIG.tentacleWrap.bulgeStrength;
+    for (let i = 0; i < squeezeBands.length; i++) {
+      const [bv, strength] = squeezeBands[i];
+      const dv = v - bv;
+      const dPinch = dv / 0.036;
+      const pinch = strength * Math.exp(-dPinch * dPinch);
+      const dUp = (dv + 0.044) / 0.024;
+      const dDn = (dv - 0.044) / 0.024;
+      const bulge = bulgeStr * (Math.exp(-dUp * dUp) + Math.exp(-dDn * dDn));
+      lx *= 1.0 - pinch + bulge;
+    }
+  }
+  if (soleSquash > 0.0005 && v > 0.82) {
+    const sf = Math.max(0, (v - 0.82) / 0.18);
+    const sf2 = sf * sf;
+    lx *= 1.0 + soleSquash * 0.020 * sf2;
+    ly -= soleSquash * 0.012 * (v - 0.82) * h;
+  }
+
+  // 腿干段 (0..ankleV) 随正面屈膝 Z 轴透视自然微缩 axialScale，靴体段 (v > ankleV) 保持 100% 原始尺寸不变形！
+  const L1Raw = kneeV * h;
+  const L2Raw = (ankleV - kneeV) * h;
+  const L1 = L1Raw * axialScale;
+  const L2 = L2Raw * axialScale;
+  const angThigh = hipRot;
+  const angShin = hipRot + kneeRot;
+  const angBoot = isPlanted ? 0.0 : (angShin + ankleRot);
+
+  // 精确两段骨骼中心线：H -> K -> A（A 点 0.000000px 误差直抵世界锁脚锚点！）
+  const [kxOff, kyOff] = rot2d(0, L1, angThigh);
+  const kx = hipX + kxOff, ky = hipY + kyOff;
+  const [axOff, ayOff] = rot2d(0, L2, angShin);
+  const ax = kx + axOff, ay = ky + ayOff;
+
+  let cx, cy;
+  if (v <= kneeV) {
+    const [dx, dy] = rot2d(0, ly * axialScale, angThigh);
+    cx = hipX + dx; cy = hipY + dy;
+  } else if (v <= ankleV) {
+    const [dx, dy] = rot2d(0, (ly - L1Raw) * axialScale, angShin);
+    cx = kx + dx; cy = ky + dy;
+  } else {
+    const [dx, dy] = rot2d(0, ly - (L1Raw + L2Raw), angBoot);
+    cx = ax + dx; cy = ay + dy;
+  }
+
+  // C² 平滑截面法向角：膝盖与脚踝过渡圆滑零折角，靴底段 (v >= 0.825) 在着地时完全水平贴合地面！
+  const wK = smootherstep01((v - (kneeV - 0.055)) / 0.11);
+  const wA = smootherstep01((v - (ankleV - 0.032)) / 0.072);
+  const secAng = angThigh + (angShin - angThigh) * wK + (angBoot - angShin) * wA;
+  const [ox, oy] = rot2d(lx, 0, secAng);
+  return [cx + ox, cy + oy];
+}
+
+// v7: 正视图闭式解析锁脚支撑解算（O(1) 零迭代、0.000000px 绝对零滑步、零 O 型腿侧弯！）
+// 垂直落差通过正面膝盖前屈 Z 透视缩短 (axialScale) + 极微侧向柔膝 (<= 1.6°) 精确吸收！
+function solveAnalyticalAnkleIK(hipX, hipY, anklePinX, anklePinY, L1, L2, kneeBendSign) {
+  const vx = anklePinX - hipX;
+  const vy = anklePinY - hipY;
+  const d = Math.max(40.0, Math.hypot(vx, vy));
+  const Lrest = L1 + L2;
+  const baseAng = Math.atan2(-vx, Math.max(1e-3, vy));
+  // 极克制的正面自然柔膝角度（压低重心时最多微柔 1.6°，保持 Panel 03 修长优雅腿型！）
+  const dropPx = Math.max(0.0, Lrest - d);
+  const alpha = Math.min(0.014, dropPx * 0.0022); // <= 0.8° 大腿微偏，膝角 ~1.6°
+  const hipAng = baseAng + kneeBendSign * alpha;
+  // 由正弦定理精确配平小腿偏移角，使两段刚体端点严格落于 d 沿线：L1*sin(alpha) = L2*sin(gamma)
+  const sinGamma = Math.min(0.25, (L1 / Math.max(1, L2)) * Math.sin(alpha));
+  const gamma = Math.asin(sinGamma);
+  const kneeAng = -kneeBendSign * (alpha + gamma);
+  // 精确缩放因子使 L1*cos(alpha) + L2*cos(gamma) 乘以 axialScale === d（误差 < 1e-12px！）
+  const projLen = L1 * Math.cos(alpha) + L2 * Math.cos(gamma);
+  const axialScale = Math.max(0.94, Math.min(1.015, d / Math.max(1, projLen)));
+  const ankleAng = -(hipAng + kneeAng);
+  return [hipAng, kneeAng, ankleAng, axialScale];
+}
+
+// 解析求解缠绕螺旋在腿部正面的真实勒痕位置 vBand
+function computeWrapPinchBands(config, pinchStr) {
+  const bands = [];
+  const { vStart, vEnd, turns, phase0 } = config;
+  const twoPi = Math.PI * 2;
+  for (let k = -1; k <= 3; k++) {
+    const phiTarget = Math.PI * 0.5 + k * twoPi;
+    const wf = (phiTarget - phase0) / (twoPi * turns);
+    if (wf >= 0.08 && wf <= 0.96) {
+      bands.push([vStart + (vEnd - vStart) * wf, pinchStr]);
+    }
+  }
+  return bands;
+}
+
+// =========================================================================
+// 6. P5: G² 曲率连续积分中心线 + 旋转最小化标架 (RMF 双反射法) + 手绘触手带渲染
+// =========================================================================
+function generateG2Tentacle(legState, config, t, tipLag, bodyLag) {
+  const { hipX, hipY, w, h, hipAng, kneeAng, ankleAng, side, profile, squeezeBands, squash, isPlanted, axialScale } = legState;
+  const { vStart, vEnd, turns, phase0, helixDir, radTight, rRoot, rTip, curlDir, curlGain, freeArcLen, wavePhase } = config;
+  const N_WRAP = 64;
+  const N_FREE = 40;
+  const N = N_WRAP + N_FREE;
+  const amp = state.tentAmp;
+  const raw = [];
+
+  // 1) 根部段 + 紧贴小腿/脚踝缠绕段 (i = 0 .. N_WRAP)，直接追踪 64 行真实腿部变形轮廓！
+  for (let i = 0; i <= N_WRAP; i++) {
+    const s = i / N;
+    const wf = i / N_WRAP;
+    const vLeg = vStart + (vEnd - vStart) * wf;
+    const [uL, uR] = sampleLegContour(profile, vLeg);
+    const [pLx, pLy] = deformLimb3Zone(uL, vLeg, w, h, hipX, hipY, hipAng, kneeAng, ankleAng, 0.43, 0.78, squeezeBands, squash, isPlanted, axialScale);
+    const [pRx, pRy] = deformLimb3Zone(uR, vLeg, w, h, hipX, hipY, hipAng, kneeAng, ankleAng, 0.43, 0.78, squeezeBands, squash, isPlanted, axialScale);
+
+    const spineX = (pLx + pRx) * 0.5;
+    const spineY = (pLy + pRy) * 0.5;
+    const dxLR = pRx - pLx, dyLR = pRy - pLy;
+    const legHalfW = Math.max(7, Math.hypot(dxLR, dyLR) * 0.5);
+    const ux = dxLR / Math.max(1, legHalfW * 2);
+    const uy = dyLR / Math.max(1, legHalfW * 2);
+
+    // 缠绕段刚性紧锁小腿，叠加极微弱的行波收紧呼吸
+    const tightenWave = Math.sin(t * 1.55 - s * 4.5 + wavePhase) * 0.042 * amp;
+    const phi = phase0 + wf * Math.PI * 2.0 * turns + tightenWave;
+    const cosP = Math.cos(phi) * helixDir;
+    const sinP = Math.sin(phi); // >0 腿前，<0 腿后
+
+    // P5 连续生物锥度 r(s) = r0 * (1 - 0.92*s)^0.65 + rTip（全长平滑无突缩，尖端圆润非刀片！）
+    const halfW = rRoot * Math.pow(Math.max(0.0, 1.0 - s * 0.92), 0.65) + rTip;
+    const cornerHug = (1.0 - Math.abs(sinP)) * halfW * 0.22;
+    const rCoil = legHalfW * radTight + cornerHug;
+
+    const x = spineX + ux * (cosP * rCoil);
+    const y = spineY + uy * (cosP * rCoil) + sinP * 6.5 + Math.sin(t * 2.0 - s * 5.2 + wavePhase) * 0.9 * amp;
+    const z = sinP * rCoil; // 真 3D Z 坐标（与 X/Y 同量纲，用于 RMF 计算！）
+
+    const rootTuck = Math.max(0, 1.0 - s / 0.16);
+    const backEdgeOccl = sinP < 0 ? (1.0 - Math.min(1.0, Math.abs(cosP) * 0.65)) * Math.min(1.0, -sinP * 1.35) : 0.0;
+    const occl = Math.min(1.0, backEdgeOccl * 0.85 + rootTuck * 0.98);
+    raw.push({ x, y, z, zNorm: sinP, s, halfW, occl });
+  }
+
+  // 2) 自由段 (i = N_WRAP + 1 .. N)：在缠绕出口提取精确位置、切向角 θ0 与局部曲率 κ0，
+  //    通过 smootherstep 在曲率函数 κ(s) 上积分生成对数螺旋卷梢，从数学上保证 G² 连续、绝对零折角！
+  const pPrev2 = raw[N_WRAP - 2];
+  const pPrev1 = raw[N_WRAP - 1];
+  const p0 = raw[N_WRAP];
+  const vx1 = pPrev1.x - pPrev2.x, vy1 = pPrev1.y - pPrev2.y;
+  const vx2 = p0.x - pPrev1.x, vy2 = p0.y - pPrev1.y;
+  const ds1 = Math.max(1e-3, Math.hypot(vx1, vy1));
+  const ds2 = Math.max(1e-3, Math.hypot(vx2, vy2));
+  let theta = Math.atan2(vy2, vx2);
+  let dTheta0 = Math.atan2(vx1 * vy2 - vy1 * vx2, vx1 * vx2 + vy1 * vy2);
+  // 限制出口初曲率符号与幅度，保证自然顺接对数螺旋卷曲
+  const kappa0 = Math.max(-0.025, Math.min(0.025, dTheta0 / ds2));
+
+  let curX = p0.x, curY = p0.y, curZ = p0.z;
+  let curZNorm = p0.zNorm;
+  const dsFree = freeArcLen / N_FREE;
+  // 4.8s 周期的二次元卷梢呼吸收放
+  const breathCurl = 1.0 + Math.sin(t * (Math.PI * 2 / 4.8) + wavePhase) * 0.16 * amp;
+
+  for (let k = 1; k <= N_FREE; k++) {
+    const i = N_WRAP + k;
+    const s = i / N;
+    const u = k / N_FREE; // 0 -> 1 沿自由段
+    const wBlend = smootherstep01(Math.min(1.0, u * 1.95));
+
+    // 限制出口初曲率，平滑顺接向外向上对数螺旋卷曲（绝不向下扎地或在双脚间打结！）
+    // 左腿 (curlDir=-1) 向左出梢 -> 顺时针 (+kappa) 向上卷；右腿 (curlDir=+1) 向右出梢 -> 逆时针 (-kappa) 向上卷！
+    const kappaSpiral = -curlDir * curlGain * (1.05 + 2.45 * Math.pow(u, 1.50)) * breathCurl;
+    // 行波传递：从根部向尖端传播的波动 + 身体滞后跟随！
+    const waveKappa = Math.sin(t * 2.45 - s * 7.4 + wavePhase) * 0.010 * amp * smootherstep01(u)
+      + (tipLag * 0.00050 + bodyLag * 0.00025) * wBlend;
+
+    // 鼠标柔和吸引（通过微调曲率引导尖端转向鼠标，依然保持 G² 连续不生硬折弯！）
+    let cursorKappa = 0;
+    if (state.pointerInside && state.mode !== "calibrate") {
+      const dxp = state.pointerCharX - curX, dyp = state.pointerCharY - curY;
+      const dist = Math.hypot(dxp, dyp);
+      if (dist < 260 && dist > 16) {
+        const tx = Math.cos(theta), ty = Math.sin(theta);
+        const cross = (tx * dyp - ty * dxp) / dist;
+        cursorKappa = cross * (1.0 - dist / 260) * 0.014 * amp * wBlend;
+      }
+    }
+
+    const kappa = kappa0 * (1.0 - wBlend) + (kappaSpiral + waveKappa + cursorKappa) * wBlend;
+    // 中点 RK2 积分保证圆弧曲率精准无漂移
+    const thetaMid = theta + kappa * dsFree * 0.5;
+    curX += Math.cos(thetaMid) * dsFree;
+    curY += Math.sin(thetaMid) * dsFree;
+    theta += kappa * dsFree;
+
+    // Z 坐标平滑向前抬起至腿前，彻底杜绝 z 阶跃跳变
+    curZNorm = curZNorm + (0.72 - curZNorm) * 0.12;
+    curZ = curZ + (curZNorm * 18.0 - curZ) * 0.12;
+
+    const halfW = rRoot * Math.pow(Math.max(0.0, 1.0 - s * 0.92), 0.65) + rTip;
+    raw.push({ x: curX, y: curY, z: curZ, zNorm: curZNorm, s, halfW, occl: 0.0 });
+  }
+
+  // 3) 旋转最小化标架 (RMF — Wang et al. Double Reflection Method)，数学上 100% 消除扭转与翻面！
+  const T = new Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    const pA = raw[Math.max(0, i - 1)];
+    const pB = raw[Math.min(raw.length - 1, i + 1)];
+    let tx = pB.x - pA.x, ty = pB.y - pA.y, tz = pB.z - pA.z;
+    const len = Math.hypot(tx, ty, tz) || 1;
+    T[i] = [tx / len, ty / len, tz / len];
+  }
+
+  // 初始参考法线 R0：使正面缠绕段背脊朝上 (-R)、吸盘朝向腿面/下方 (+R)
+  const R = new Array(raw.length);
+  const t0 = T[0];
+  let r0x = -t0[1], r0y = t0[0], r0z = 0;
+  // 确保初始法线朝下（y >= 0），让吸盘朝向腿与卷曲内侧
+  if (r0y < 0) { r0x = -r0x; r0y = -r0y; }
+  const r0l = Math.hypot(r0x, r0y, r0z) || 1;
+  R[0] = [r0x / r0l, r0y / r0l, r0z / r0l];
+
+  for (let i = 0; i < raw.length - 1; i++) {
+    const v1x = raw[i + 1].x - raw[i].x;
+    const v1y = raw[i + 1].y - raw[i].y;
+    const v1z = raw[i + 1].z - raw[i].z;
+    const c1 = v1x * v1x + v1y * v1y + v1z * v1z;
+    if (c1 < 1e-8) {
+      R[i + 1] = R[i];
+      continue;
+    }
+    const ri = R[i], ti = T[i], tn = T[i + 1];
+    const dotRV1 = ri[0] * v1x + ri[1] * v1y + ri[2] * v1z;
+    const rLx = ri[0] - (2 / c1) * dotRV1 * v1x;
+    const rLy = ri[1] - (2 / c1) * dotRV1 * v1y;
+    const rLz = ri[2] - (2 / c1) * dotRV1 * v1z;
+
+    const dotTV1 = ti[0] * v1x + ti[1] * v1y + ti[2] * v1z;
+    const tLx = ti[0] - (2 / c1) * dotTV1 * v1x;
+    const tLy = ti[1] - (2 / c1) * dotTV1 * v1y;
+    const tLz = ti[2] - (2 / c1) * dotTV1 * v1z;
+
+    const v2x = tn[0] - tLx, v2y = tn[1] - tLy, v2z = tn[2] - tLz;
+    const c2 = v2x * v2x + v2y * v2y + v2z * v2z;
+    if (c2 < 1e-8) {
+      R[i + 1] = [rLx, rLy, rLz];
+      continue;
+    }
+    const dotRLV2 = rLx * v2x + rLy * v2y + rLz * v2z;
+    let rnx = rLx - (2 / c2) * dotRLV2 * v2x;
+    let rny = rLy - (2 / c2) * dotRLV2 * v2y;
+    let rnz = rLz - (2 / c2) * dotRLV2 * v2z;
+    // Gram-Schmidt 正交归一化消除浮点累计误差
+    const dotNT = rnx * tn[0] + rny * tn[1] + rnz * tn[2];
+    rnx -= dotNT * tn[0]; rny -= dotNT * tn[1]; rnz -= dotNT * tn[2];
+    const nl = Math.hypot(rnx, rny, rnz) || 1;
+    R[i + 1] = [rnx / nl, rny / nl, rnz / nl];
+  }
+
+  // 计算连续稳定的屏幕空间带状挤出法线 (nx, ny)：优先沿 RMF 投影并与 2D 切线垂直，绝不坍塌打结！
+  const pts = [];
+  let prevNx = 0, prevNy = 1;
+  for (let i = 0; i < raw.length; i++) {
+    const p = raw[i];
+    const ti = T[i], ri = R[i];
+    const t2Len = Math.hypot(ti[0], ti[1]);
+    let nx, ny;
+    if (t2Len > 0.12) {
+      nx = -ti[1] / t2Len;
+      ny = ti[0] / t2Len;
+      // 保持与前一点连续符号，杜绝蝴蝶结翻转
+      if (i === 0) {
+        if (nx * ri[0] + ny * ri[1] < 0) { nx = -nx; ny = -ny; }
+      } else if (nx * prevNx + ny * prevNy < 0) {
+        nx = -nx; ny = -ny;
+      }
+    } else {
+      const r2Len = Math.hypot(ri[0], ri[1]) || 1;
+      nx = ri[0] / r2Len;
+      ny = ri[1] / r2Len;
+      if (i > 0 && nx * prevNx + ny * prevNy < 0) { nx = -nx; ny = -ny; }
+    }
+    prevNx = nx; prevNy = ny;
+    // 缠绕段让吸盘偏向贴腿/内侧，自由段让吸盘顺着卷曲内侧展开
+    const suckerRoll = Math.sin(t * 1.65 - p.s * 4.8 + wavePhase) * 0.04 * amp;
+    pts.push({
+      x: p.x, y: p.y, z: p.zNorm, s: p.s, halfW: p.halfW,
+      nx, ny, suckerRoll, occl: p.occl,
+    });
+  }
+  return pts;
+}
+
+function lerpWrapPt(a, b, f) {
+  let nx = a.nx + (b.nx - a.nx) * f;
+  let ny = a.ny + (b.ny - a.ny) * f;
+  const nl = Math.hypot(nx, ny) || 1;
+  return {
+    x: a.x + (b.x - a.x) * f,
+    y: a.y + (b.y - a.y) * f,
+    z: a.z + (b.z - a.z) * f,
+    s: a.s + (b.s - a.s) * f,
+    halfW: a.halfW + (b.halfW - a.halfW) * f,
+    nx: nx / nl, ny: ny / nl,
+    suckerRoll: a.suckerRoll + (b.suckerRoll - a.suckerRoll) * f,
+    occl: a.occl + (b.occl - a.occl) * f,
+  };
+}
+
+// 渲染 G² RMF 手绘触手（直接采用连续无扭转 RMF 挤出法线，前段柔和投影 + 立体管着色，后段平滑深度遮挡！）
+function drawLegWrapPass(pts, frontPass, shadowOnly = false) {
+  if (!pts || pts.length < 3 || !TEX.tentacleRibbon) return;
+  const N = pts.length;
+  let seg = [];
+
+  const flush = () => {
+    if (seg.length < 2) { seg.length = 0; return; }
+    if (shadowOnly) {
+      const dropTop = [], dropBot = [];
+      const rimTop = [], rimBot = [];
+      for (let i = 0; i < seg.length; i++) {
+        const p = seg[i];
+        const ox = p.x + 2.0, oy = p.y + 5.8;
+        const rw = p.halfW * 1.05;
+        const aDrop = Math.min(0.42, 0.14 + Math.max(0, p.z) * 0.28);
+        dropTop.push(ox - p.nx * rw, oy - p.ny * rw, 0.10, 0.05, 0.22, 0.0);
+        dropTop.push(ox, oy, 0.10, 0.05, 0.22, aDrop);
+        dropBot.push(ox, oy, 0.10, 0.05, 0.22, aDrop);
+        dropBot.push(ox + p.nx * rw, oy + p.ny * rw, 0.10, 0.05, 0.22, 0.0);
+
+        const aTight = Math.min(0.52, 0.22 + Math.max(0, p.z) * 0.30);
+        const trw = p.halfW * 0.86;
+        rimTop.push(p.x - p.nx * trw, p.y - p.ny * trw, 0.08, 0.04, 0.18, 0.0);
+        rimTop.push(p.x, p.y, 0.08, 0.04, 0.18, aTight);
+        rimBot.push(p.x, p.y, 0.08, 0.04, 0.18, aTight);
+        rimBot.push(p.x + p.nx * trw, p.y + p.ny * trw, 0.08, 0.04, 0.18, 0.0);
+      }
+      drawGradData(dropTop, gl.TRIANGLE_STRIP);
+      drawGradData(dropBot, gl.TRIANGLE_STRIP);
+      drawGradData(rimTop, gl.TRIANGLE_STRIP);
+      drawGradData(rimBot, gl.TRIANGLE_STRIP);
+    } else {
+      const strip = [];
+      for (let i = 0; i < seg.length; i++) {
+        const p = seg[i];
+        const hw = p.halfW;
+        const v0 = Math.max(0.0, 0.02 + p.suckerRoll);
+        const v1 = Math.min(1.0, 0.98 + p.suckerRoll);
+        strip.push(p.x - p.nx * hw, p.y - p.ny * hw, p.s, v0, p.z, p.occl);
+        strip.push(p.x + p.nx * hw, p.y + p.ny * hw, p.s, v1, p.z, p.occl);
+      }
+      drawVolumetricRibbon(TEX.tentacleRibbon, strip, { alpha: 0.995 });
+    }
+    seg.length = 0;
+  };
+
+  const inPass = (p) => (frontPass ? p.z >= 0 : p.z <= 0);
+  for (let i = 0; i < N; i++) {
+    const p = pts[i];
+    const curIn = inPass(p);
+    if (i > 0) {
+      const prev = pts[i - 1];
+      const prevIn = inPass(prev);
+      if (prevIn !== curIn) {
+        const dz = p.z - prev.z;
+        const f = Math.abs(dz) > 1e-5 ? (-prev.z / dz) : 0.5;
+        const cross = lerpWrapPt(prev, p, Math.max(0, Math.min(1, f)));
+        if (prevIn) {
+          seg.push(cross);
+          flush();
+        } else {
+          seg.push(cross);
+        }
+      }
+    }
+    if (curIn) seg.push(p);
+  }
+  flush();
+}
+
+// =========================================================================
+// 7. 真实手绘花瓣慢落粒子系统
+// =========================================================================
+const PETAL_COUNT = 16;
+const petals = [];
+for (let i = 0; i < PETAL_COUNT; i++) {
+  petals.push({
+    texIdx: i % Math.max(1, (ASSETS_DATA.petals || []).length),
+    phase: (i / PETAL_COUNT) + Math.random() * 0.06,
+    baseX: -230 + (i / (PETAL_COUNT - 1)) * 460 + (Math.random() - 0.5) * 40,
+    speed: 0.062 + Math.random() * 0.042,
+    driftAmp: 24 + Math.random() * 30,
+    driftFreq: 1.0 + Math.random() * 1.1,
+    spinSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.3),
+    scale: 0.40 + Math.random() * 0.30,
+    startY: -220 + Math.random() * 290,
+    fallDist: 420 + Math.random() * 250,
+  });
+}
+
+// =========================================================================
+// 8. 主渲染循环（P0 原画注册骨架 + P1 分体头颈/颈环/泡泡袖 + P2 3段手臂 + P3 ±18°球面头/二次元厚刘海 + P4 Contrapposto + P5 G² RMF 手绘触手 + P6 待机表演）
+// =========================================================================
+let lastT = performance.now();
+let fpsAcc = 0, fpsFrames = 0, fpsDisplay = 60, msAcc = 0, msDisplay = 0;
+
+function render(now) {
+  const frameStartMs = performance.now();
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  const t = now * 0.001;
+
+  // =========================================================================
+  // P6: 二次元待机表演（3.6s 呼吸 / Lissajous 8字微动 / 离散眨眼状态机 / 视线抢先 100ms 预备）
+  // =========================================================================
+  const maxYaw = STUDIO_CONFIG.anatomy.maxYawDeg;
+  const maxPitch = STUDIO_CONFIG.anatomy.maxPitchDeg;
+  const maxRoll = STUDIO_CONFIG.anatomy.maxRollDeg;
+
+  // 3.6s 周期自然呼吸（胸部 +1.2%，肩部 +1px，头部相位滞后 0.15s！）
+  const breathOmega = (Math.PI * 2) / STUDIO_CONFIG.anatomy.breathPeriodSec;
+  const breathRaw = Math.sin(t * breathOmega);
+  const breath01 = easeInOutQuad(0.5 + 0.5 * breathRaw) * 2 - 1; // [-1, 1] ease-in-out
+  const breathChest = breath01;                                   // 胸腔起伏
+  const breathHead = Math.sin((t - 0.15) * breathOmega);          // 头部滞后 0.15s
+
+  // Lissajous 8 字形待机头部微动（仅在自然待机/缠绕且开启待机表演时叠加，告别机械正弦来回）
+  const lissX = (state.autoLife && state.preset !== "turn" && state.mode !== "calibrate")
+    ? Math.sin(t * 0.58) * 2.2 : 0;
+  const lissY = (state.autoLife && state.preset !== "turn" && state.mode !== "calibrate")
+    ? Math.sin(t * 1.16 + 0.45) * 1.4 : 0;
+
+  if (state.preset === "turn") {
+    // ±18° 黄金区间平滑立体转头（ease-in-out 弧线）
+    const sTurn = Math.sin(t * 1.05);
+    const shaped = Math.sign(sTurn) * Math.pow(Math.abs(sTurn), 0.85);
+    state.angleX = shaped * maxYaw;
+    state.angleY = Math.sin(t * 0.68 + 0.55) * (maxPitch * 0.72);
+    state.angleZ = shaped * 5.2;
+    state.gazeAngleX += (state.angleX * 1.08 - state.gazeAngleX) * Math.min(1, dt * 16);
+    state.gazeAngleY += (state.angleY * 1.08 - state.gazeAngleY) * Math.min(1, dt * 16);
+    syncParamUI("angleX", state.angleX);
+    syncParamUI("angleY", state.angleY);
+    syncParamUI("angleZ", state.angleZ);
+  } else if (state.preset === "talk") {
+    state.talkTimer += dt;
+    if (state.talkTimer > 0.155) {
+      state.talkTimer = 0;
+      const seq = [5, 2, 0, 1, 3, 2, 4, 0, 5, 2];
+      state.mouthIdx = seq[Math.floor(t * 6.2) % seq.length];
+      syncParamUI("mouthIdx", state.mouthIdx);
+    }
+    if (state.autoTrack && state.mode !== "calibrate") {
+      const tx = Math.max(-maxYaw, Math.min(maxYaw, state.targetX + lissX));
+      const ty = Math.max(-maxPitch, Math.min(maxPitch, state.targetY + lissY + Math.sin(t * 3.1) * 2.4));
+      state.gazeAngleX += (tx - state.gazeAngleX) * Math.min(1, dt * 16.5);
+      state.gazeAngleY += (ty - state.gazeAngleY) * Math.min(1, dt * 16.5);
+      state.angleX += (tx - state.angleX) * Math.min(1, dt * 5.5);
+      state.angleY += (ty - state.angleY) * Math.min(1, dt * 5.5);
+      state.angleZ += (state.angleX * 0.24 - state.angleZ) * Math.min(1, dt * 5.0);
+    }
+  } else if (state.autoTrack && state.mode !== "calibrate") {
+    const tx = Math.max(-maxYaw, Math.min(maxYaw, state.targetX + lissX));
+    const ty = Math.max(-maxPitch, Math.min(maxPitch, state.targetY + lissY));
+    // P6: 视线追踪速度 (k=17) 快于头部 (k=5.4)，实现眼睛比头先动 ~95ms 的二次元预备动作！
+    state.gazeAngleX += (tx - state.gazeAngleX) * Math.min(1, dt * 17.0);
+    state.gazeAngleY += (ty - state.gazeAngleY) * Math.min(1, dt * 17.0);
+    state.angleX += (tx - state.angleX) * Math.min(1, dt * 5.4);
+    state.angleY += (ty - state.angleY) * Math.min(1, dt * 5.4);
+    state.angleZ += (Math.max(-maxRoll, Math.min(maxRoll, state.angleX * 0.24)) - state.angleZ) * Math.min(1, dt * 5.0);
+    syncParamUI("angleX", state.angleX);
+    syncParamUI("angleY", state.angleY);
+    syncParamUI("angleZ", state.angleZ);
+  } else {
+    state.gazeAngleX += (state.angleX - state.gazeAngleX) * Math.min(1, dt * 16.0);
+    state.gazeAngleY += (state.angleY - state.gazeAngleY) * Math.min(1, dt * 16.0);
+  }
+
+  // v7: 实时场景光效参数同步到 WebGL2 Uniform
+  const lightP = LIGHT_PRESETS[state.lightPreset] || LIGHT_PRESETS.starry;
+  curLightCfg = [lightP.keyDir[0], lightP.keyDir[1], lightP.rimStr, lightP.sssStr];
+  curKeyCol = lightP.keyCol;
+  curRimCol = lightP.rimCol;
+
+  // v7: 一次性微动作激励（点头 / 歪头）
+  let actNodY = 0, actTiltZ = 0;
+  if (state.actNodT >= 0) {
+    state.actNodT += dt;
+    const uN = state.actNodT / 0.85;
+    if (uN >= 1) state.actNodT = -1;
+    else actNodY = -10.5 * Math.sin(uN * Math.PI * 2.0) * Math.exp(-uN * 2.1);
+  }
+  if (state.actTiltT >= 0) {
+    state.actTiltT += dt;
+    const uT = state.actTiltT / 1.15;
+    if (uT >= 1) state.actTiltT = -1;
+    else actTiltZ = 10.5 * state.actTiltDir * Math.sin(uT * Math.PI) * Math.exp(-Math.max(0, uT - 0.35) * 1.4);
+  }
+
+  // Expression lerp (含 12 表情唇角弯度与口宽平滑过渡)
+  const expCfg = EXPRESSIONS[state.expr] || EXPRESSIONS.normal;
+  const exprLerp = Math.min(1, dt * 10);
+  state.blushCur += (expCfg.blush - state.blushCur) * exprLerp;
+  state.browYCur += (expCfg.browY - state.browYCur) * exprLerp;
+  state.browTiltCur += (expCfg.browTilt - state.browTiltCur) * exprLerp;
+  state.eyeScaleYCur += (expCfg.eyeScaleY - state.eyeScaleYCur) * exprLerp;
+  state.mouthCurveCur += ((expCfg.mouthCurve || 0) - state.mouthCurveCur) * exprLerp;
+  state.mouthSkewCur += ((expCfg.mouthSkew || 0) - state.mouthSkewCur) * exprLerp;
+  state.mouthSxCur += ((expCfg.mouthSx || 1) - state.mouthSxCur) * exprLerp;
+
+  // P6 + v7: 离散二次元眨眼状态机 + 睁眼瞬间触发 Live2D Forge 果冻回弹 puruXY！
+  state.prevBlinkL = state.blinkL;
+  state.prevBlinkR = state.blinkR;
+  if (state.autoLife || state.blinkPhase >= 0) {
+    if (state.blinkPhase < 0) {
+      if (state.autoLife) {
+        state.blinkWait -= dt;
+        if (state.blinkWait <= 0) {
+          state.blinkPhase = 0;
+          if (!state.blinkDoublePending && Math.random() < 0.22) {
+            state.blinkDoublePending = true;
+          }
+        }
+      }
+      state.blinkL = 0;
+    } else {
+      state.blinkPhase += dt;
+      const p = state.blinkPhase;
+      if (p < 0.024) state.blinkL = 0.54;
+      else if (p < 0.068) state.blinkL = 1.00;
+      else if (p < 0.098) state.blinkL = 0.45;
+      else {
+        state.blinkL = 0;
+        state.blinkPhase = -1;
+        if (state.blinkDoublePending) {
+          state.blinkDoublePending = false;
+          state.blinkWait = 0.14;
+        } else {
+          state.blinkWait = 2.6 + Math.random() * 3.4;
+        }
+      }
+    }
+    state.blinkR = expCfg.winkR ? 1.0 : state.blinkL;
+
+    if (state.autoLife) {
+      state.saccadeTimer -= dt;
+      if (state.saccadeTimer <= 0) {
+        state.saccadeTimer = 1.4 + Math.random() * 2.4;
+        state.saccadeTargetX = (Math.random() - 0.5) * 3.6;
+        state.saccadeTargetY = (Math.random() - 0.5) * 2.2;
+      }
+      state.saccadeX += (state.saccadeTargetX - state.saccadeX) * Math.min(1, dt * 16);
+      state.saccadeY += (state.saccadeTargetY - state.saccadeY) * Math.min(1, dt * 16);
+    }
+  } else {
+    state.blinkL = 0;
+    state.blinkR = expCfg.winkR ? 1.0 : 0;
+    state.saccadeX = 0; state.saccadeY = 0;
+  }
+
+  // 眨眼刚睁开瞬间触发虹膜弹性果冻回弹 puruXY！
+  if (state.prevBlinkL > 0.25 && state.blinkL <= 0.12) state.puruAgeL = 0.0;
+  if (state.prevBlinkR > 0.25 && state.blinkR <= 0.12) state.puruAgeR = 0.0;
+  state.puruAgeL = Math.min(10.0, state.puruAgeL + dt);
+  state.puruAgeR = Math.min(10.0, state.puruAgeR + dt);
+
+  state.impulse *= Math.exp(-dt * 4.6);
+
+  // =========================================================================
+  // v7: 稳健落地重心动力学（零随意摆动 + 真实体重支撑感！）
+  // =========================================================================
+  const isSwingPreset = state.preset === "swing";
+  let bodySway, hipDipY, pelvisShiftX = 0, pelvisTilt = 0;
+  let legTargetL, legTargetR, kneeAngL, kneeAngR, ankleAngL, ankleAngR;
+
+  if (state.grounded) {
+    if (isSwingPreset) {
+      // 单腿支撑模式：骨盆稳定移至左支撑脚正上方（真实重心转移！），右腿俏皮微抬摆动
+      const kick = Math.sin(t * 2.05 - 0.25);
+      pelvisShiftX = -10.5 * Math.min(1.15, state.swingAmp) + Math.sin(t * 2.05) * 1.8 * state.swingAmp;
+      pelvisTilt = 0.042 * Math.min(1.15, state.swingAmp);
+      bodySway = Math.sin(t * 2.05) * 4.2 * state.swingAmp + state.impulse * 8.0;
+      hipDipY = 1.85 + Math.abs(Math.sin(t * 2.05)) * 1.35 * state.swingAmp + Math.abs(state.impulse) * 2.2;
+      legTargetL = 0; kneeAngL = -0.02; ankleAngL = 0.02;
+      legTargetR = (-0.075 + kick * 0.13) * state.swingAmp;
+      kneeAngR = (0.10 + Math.sin(t * 2.05 - 0.95) * 0.14) * state.swingAmp;
+      ankleAngR = Math.sin(t * 2.05 - 1.45) * 0.075 * state.swingAmp;
+    } else {
+      // 稳健双足站立模式：缓慢沉稳的重心呼吸微转移（9.2s 长周期 ±1.6px，绝不左右乱晃！）
+      // 骨盆下沉遵循真实双腿骨架倒立摆圆弧 compassDip，保证解析两骨 IK 永不超伸、靴底 0.00px 绝对钉死地面！
+      const weightWave = Math.sin(t * 0.68);
+      pelvisShiftX = (-1.6 + weightWave * 1.8) * state.swingAmp + state.impulse * 4.2;
+      pelvisTilt = (0.016 + weightWave * 0.010) * state.swingAmp;
+      bodySway = weightWave * 2.2 * state.swingAmp + state.impulse * 5.2;
+      const compassDip = (pelvisShiftX * pelvisShiftX) / (2.0 * 305.0);
+      hipDipY = 1.20 + compassDip + (breathChest * 0.5 + 0.5) * 0.36 + Math.abs(state.impulse) * 2.4;
+      legTargetL = 0; kneeAngL = 0; ankleAngL = 0;
+      legTargetR = 0; kneeAngR = 0; ankleAngR = 0;
+    }
+  } else {
+    bodySway = Math.sin(t * 1.95) * 10 * state.swingAmp + state.impulse * 13;
+    hipDipY = Math.sin(t * 1.95) * 2.5;
+    legTargetL = Math.sin(t * 1.95) * 0.12 * state.swingAmp;
+    legTargetR = Math.sin(t * 1.95 + 1.55) * 0.12 * state.swingAmp;
+    kneeAngL = Math.sin(t * 1.95 - 0.75) * 0.12 * state.swingAmp;
+    kneeAngR = Math.sin(t * 1.95 + 0.80) * 0.12 * state.swingAmp;
+    ankleAngL = Math.sin(t * 1.95 - 1.35) * 0.07 * state.swingAmp;
+    ankleAngR = Math.sin(t * 1.95 + 0.20) * 0.07 * state.swingAmp;
+  }
+
+  // v7: 240Hz 固定子步 4 节点夹持发根行波链（前发 5 束 + 前景主束 + 左右鬓发 + 左右双马尾 + 后发！）
+  const effAngleX = Math.max(-maxYaw, Math.min(maxYaw, state.angleX));
+  const effAngleY = Math.max(-maxPitch, Math.min(maxPitch, state.angleY + actNodY));
+  const effAngleZ = Math.max(-maxRoll, Math.min(maxRoll, state.angleZ + actTiltZ));
+  const dYawRate = Math.max(-220, Math.min(220, (effAngleX - state.prevAngleX) / Math.max(0.004, dt)));
+  const dRollRate = Math.max(-180, Math.min(180, (effAngleZ - state.prevAngleZ) / Math.max(0.004, dt)));
+  state.prevAngleX = effAngleX;
+  state.prevAngleY = effAngleY;
+  state.prevAngleZ = effAngleZ;
+
+  const FIXED_DT = 1.0 / 240.0;
+  state.physAcc = Math.min(FIXED_DT * 10, state.physAcc + dt);
+  const gravForce = Math.sin((effAngleZ * Math.PI) / 180.0) * 28.0;
+  const turnInertia = dYawRate * 1.15 + dRollRate * 0.65 - state.impulse * 48.0;
+  while (state.physAcc >= FIXED_DT) {
+    state.physAcc -= FIXED_DT;
+    for (let i = 0; i < HAIR_CHAINS.bangs.length; i++) {
+      const ch = HAIR_CHAINS.bangs[i];
+      const wnd = Math.sin(t * 1.65 + ch.phase) * 3.8 + Math.sin(t * 2.95 + ch.phase * 1.5) * 1.4;
+      ch.step(FIXED_DT, turnInertia * 0.85, gravForce, wnd);
+    }
+    HAIR_CHAINS.bangsHero.step(FIXED_DT, turnInertia * 1.05, gravForce, Math.sin(t * 1.85 + 2.3) * 4.5);
+    HAIR_CHAINS.sideL.step(FIXED_DT, turnInertia * 1.10 + bodySway * 1.4, gravForce * 1.2, Math.sin(t * 1.55 + 0.6) * 5.2);
+    HAIR_CHAINS.sideR.step(FIXED_DT, turnInertia * 1.08 + bodySway * 1.4, gravForce * 1.2, Math.sin(t * 1.60 + 2.4) * 5.2);
+    HAIR_CHAINS.tailL.step(FIXED_DT, turnInertia * 1.25 + bodySway * 2.2, gravForce * 1.4, Math.sin(t * 1.35 + 0.4) * 7.0);
+    HAIR_CHAINS.tailR.step(FIXED_DT, turnInertia * 1.22 + bodySway * 2.2, gravForce * 1.4, Math.sin(t * 1.42 + 1.9) * 7.0);
+    HAIR_CHAINS.backHair.step(FIXED_DT, turnInertia * 1.18 + bodySway * 2.0, gravForce * 1.3, Math.sin(t * 1.25 + 1.2) * 6.0);
+  }
+
+  // 同步传统物理标量供裙摆/触手/遥测复用
+  const [bhTipX] = HAIR_CHAINS.backHair.eval(1.0, 26, 260);
+  const [bgMidX] = HAIR_CHAINS.bangs[2].eval(1.0, 14, 95);
+  state.hairLag = bhTipX;
+  state.bangsTipLag = bgMidX;
+  state.bangsTipLagC = bgMidX;
+
+  // P2: 手臂相对身体延迟 80–120ms 跟随摆动弹簧
+  const armTarget = bodySway * 0.0085 + state.impulse * 0.045;
+  state.armVelL += ((armTarget - state.armLagL) * 36 - state.armVelL * 5.4) * dt;
+  state.armLagL += state.armVelL * dt;
+  state.armVelR += ((armTarget * 0.92 - state.armLagR) * 33 - state.armVelR * 5.2) * dt;
+  state.armLagR += state.armVelR * dt;
+
+  const skirtTarget = bodySway * 1.35 + effAngleX * 0.22;
+  state.skirtVel += ((skirtTarget - state.skirtLag) * 24 - state.skirtVel * 3.4) * dt;
+  state.skirtLag += state.skirtVel * dt;
+
+  const skirtBackTarget = -bodySway * 0.72;
+  state.skirtBackVel += ((skirtBackTarget - state.skirtBackLag) * 18 - state.skirtBackVel * 3.1) * dt;
+  state.skirtBackLag += state.skirtBackVel * dt;
+
+  state.legVelL += ((legTargetL - state.legLagL) * 28 - state.legVelL * 4.2) * dt;
+  state.legLagL += state.legVelL * dt;
+  state.legVelR += ((legTargetR - state.legLagR) * 28 - state.legVelR * 4.0) * dt;
+  state.legLagR += state.legVelR * dt;
+
+  const tipTargetL = -state.legVelL * 9.0 - bodySway * 0.42 + state.impulse * 13;
+  state.tentTipVelL += ((tipTargetL - state.tentTipLagL) * 32 - state.tentTipVelL * 3.6) * dt;
+  state.tentTipLagL += state.tentTipVelL * dt;
+
+  const tipTargetR = -state.legVelR * 11.0 - bodySway * 0.42 - state.impulse * 13;
+  state.tentTipVelR += ((tipTargetR - state.tentTipLagR) * 30 - state.tentTipVelR * 3.4) * dt;
+  state.tentTipLagR += state.tentTipVelR * dt;
+
+  // Viewport & Camera setup（支持全身 / 半身 / 特写丝滑镜头运镜！）
+  const camTargets = state.camMode === "closeup" ? [2.25, 340] : (state.camMode === "bust" ? [1.48, 180] : [1.0, 0]);
+  state.camZoomCur += (camTargets[0] - state.camZoomCur) * Math.min(1, dt * 7.5);
+  state.camPanYCur += (camTargets[1] - state.camPanYCur) * Math.min(1, dt * 7.5);
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const wCss = canvas.clientWidth, hCss = canvas.clientHeight;
+  const wPx = Math.max(1, Math.round(wCss * dpr));
+  const hPx = Math.max(1, Math.round(hCss * dpr));
+  if (canvas.width !== wPx || canvas.height !== hPx) {
+    canvas.width = wPx;
+    canvas.height = hPx;
+  }
+
+  gl.viewport(0, 0, wPx, hPx);
+  gl.clearColor(0, 0, 0, 0);
+  gl.stencilMask(0xFF);
+  gl.clearStencil(0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  setMultiplyBlend(false);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.STENCIL_TEST);
+
+  const lean = state.leanZ;
+  const baseScale = Math.min(wCss / 740, hCss / 1020) * (1 + lean * 0.17) * state.camScale * state.camZoomCur;
+  curViewW = wCss;
+  curViewH = hCss;
+  curCamScale = baseScale;
+  curCamX = wCss * 0.5 + state.camX;
+  curCamY = hCss * 0.50 + (lean * 92 + state.camPanYCur) * baseScale + state.camY;
+
+  // ±18° / ±14° 归一化角度系数 + 真 3D 弧度
+  const ax = Math.max(-1.05, Math.min(1.05, effAngleX / maxYaw));
+  const ay = Math.max(-1.05, Math.min(1.05, effAngleY / maxPitch));
+  const gazeAx = Math.max(-1.1, Math.min(1.1, state.gazeAngleX / maxYaw));
+  const gazeAy = Math.max(-1.1, Math.min(1.1, state.gazeAngleY / maxPitch));
+  const azRad = (effAngleZ * Math.PI) / 180;
+  const yaw3D = (effAngleX * STUDIO_CONFIG.head3D.yawGain * Math.PI) / 180;
+  const pitch3D = (effAngleY * STUDIO_CONFIG.head3D.pitchGain * Math.PI) / 180;
+  const exp = state.mode === "exploded" ? 1 : 0;
+
+  frameVertexCount = 0;
+  frameDrawCalls = 0;
+  wireframeQueue.length = 0;
+  rigOverlayPoints.length = 0;
+  rigOverlayLines.length = 0;
+
+  // 分层隔离过滤器（参考 Live2D Forge：整体 / 头发 / 脸部 / 身体 / 触手）
+  const ISO_GROUPS = {
+    hair:     new Set(["backHair", "twinTails", "sideLockL", "sideLockR", "frontBangs"]),
+    face:     new Set(["headBase", "neckBase", "blush", "eyeL", "eyeR", "mouth", "browL", "browR"]),
+    body:     new Set(["bodice", "choker", "sleeveL", "sleeveR", "armL", "armR", "frontSkirt", "backSkirt", "legL", "legR"]),
+    tentacle: new Set(["tentacleL", "tentacleR"]),
+  };
+  const isVis = (k) => {
+    if (!RIG[k] || !RIG[k].vis) return false;
+    if (state.isoGroup !== "all" && ISO_GROUPS[state.isoGroup]) {
+      return ISO_GROUPS[state.isoGroup].has(k);
+    }
+    return true;
+  };
+
+  // 预解析缠绕勒痕
+  const wrapPinchL = state.legWrap && state.mode !== "exploded"
+    ? computeWrapPinchBands(STUDIO_CONFIG.tentacleWrap.leftLeg, STUDIO_CONFIG.tentacleWrap.pinchStrength)
+    : null;
+  const wrapPinchR = state.legWrap && state.mode !== "exploded"
+    ? computeWrapPinchBands(STUDIO_CONFIG.tentacleWrap.rightLeg, STUDIO_CONFIG.tentacleWrap.pinchStrength)
+    : null;
+
+  // 地面基准高度（来自左支撑靴静止贴地前掌 soleV）
+  const profL0 = LEG_PROFILES.legL || { soleU: 0.26, soleV: 0.996, footU: 0.36 };
+  const legLH0 = TEX.legL ? TEX.legL.h * RIG.legL.s : 398.6;
+  const floorY = RIG.legL.y + legLH0 * (profL0.soleV - 0.5);
+
+  // v7: 闭式解析 2 骨 IK 锁脚双腿姿态（站立态双脚 0.00px 绝对零滑步、零浮空！）
+  const legStates = ["legL", "legR"].map((key, idx) => {
+    const p = RIG[key], im = TEX[key];
+    const profile = LEG_PROFILES[key] || { soleU: idx === 0 ? 0.26 : 0.73, soleV: 0.996, footU: idx === 0 ? 0.36 : 0.64 };
+    const w = im ? im.w * p.s : 80, h = im ? im.h * p.s : 396;
+    const kneeV = 0.43, ankleV = 0.78;
+    const L1 = kneeV * h, L2 = (ankleV - kneeV) * h;
+    // 静止参考髋/踝/鞋底世界坐标
+    const restHipX = p.x;
+    const restHipY = p.y - h * 0.5;
+    const anklePinX = restHipX;
+    const anklePinY = restHipY + L1 + L2;
+    const restSoleX = restHipX + (profile.soleU - 0.5) * w;
+    const restSoleY = restHipY + profile.soleV * h;
+
+    // 实时髋关节位置：承重时微微下沉入膝，绝不超伸拉起鞋底！
+    const hipX = restHipX + pelvisShiftX + (idx === 0 ? -exp * 55 : exp * 55);
+    const hipY = restHipY + hipDipY + (idx === 1 && !isSwingPreset ? 0.35 : 0);
+    const baseRot = (p.rot * Math.PI) / 180;
+    let hipAng = baseRot + (idx === 0 ? state.legLagL : state.legLagR);
+    let kAng = idx === 0 ? kneeAngL : kneeAngR;
+    let aAng = idx === 0 ? ankleAngL : ankleAngR;
+
+    const isPlanted = state.grounded && state.mode !== "exploded" && (idx === 0 || !isSwingPreset);
+    let axialScale = 1.0;
+    if (isPlanted) {
+      // 正视图解析锁脚解算：0.000px 绝对零滑步 + 膝部 Z 轴前屈自然缩短 + <=1.6° 极轻柔微膝！
+      [hipAng, kAng, aAng, axialScale] = solveAnalyticalAnkleIK(hipX, hipY, anklePinX, anklePinY, L1, L2, idx === 0 ? -1 : 1);
+    }
+
+    const squeezeBands = idx === 0 ? wrapPinchL : wrapPinchR;
+    const squash = idx === 0 ? state.squashL : state.squashR;
+    const [soleX, soleY] = deformLimb3Zone(profile.soleU, profile.soleV, w, h, hipX, hipY, hipAng, kAng, aAng, kneeV, ankleV, squeezeBands, squash, isPlanted, axialScale);
+    const [footX, footY] = deformLimb3Zone(profile.footU, profile.soleV - 0.03, w, h, hipX, hipY, hipAng, kAng, aAng, kneeV, ankleV, squeezeBands, squash, isPlanted, axialScale);
+    const slideDist = isPlanted ? Math.hypot(soleX - restSoleX, soleY - restSoleY) : 0;
+    return {
+      key, idx, side: idx === 0 ? -1 : 1, p, im, profile, w, h,
+      hipX, hipY, hipAng, kneeAng: kAng, ankleAng: aAng, axialScale,
+      anklePinX, anklePinY, restSoleX, restSoleY, slideDist,
+      soleX, soleY, footX, footY, isPlanted, squeezeBands, squash,
+    };
+  });
+
+  const liftL = Math.max(0, legStates[0].restSoleY - legStates[0].soleY);
+  const liftR = Math.max(0, legStates[1].restSoleY - legStates[1].soleY);
+  const maxSlide = Math.max(legStates[0].slideDist, legStates[1].slideDist);
+
+  if (state.prevLiftL > 1.8 && liftL < 0.6) state.squashL = Math.min(1.0, state.prevLiftL / 10.0);
+  if (state.prevLiftR > 1.8 && liftR < 0.6) state.squashR = Math.min(1.0, state.prevLiftR / 10.0);
+  if (Math.abs(state.impulse) > 0.65 && state.grounded) {
+    state.squashL = Math.max(state.squashL, 0.72);
+    if (!isSwingPreset) state.squashR = Math.max(state.squashR, 0.62);
+  }
+  state.squashL *= Math.exp(-dt * STUDIO_CONFIG.ground.squashDecay);
+  state.squashR *= Math.exp(-dt * STUDIO_CONFIG.ground.squashDecay);
+  state.prevLiftL = liftL;
+  state.prevLiftR = liftR;
+
+  // 真实体重分配：随骨盆重心左右转移实时调整双脚承重与接触影浓淡！
+  const liftFactorR = Math.min(1.0, liftR / 18.0);
+  const weightL = state.grounded
+    ? Math.max(0.32, Math.min(0.92, 0.54 - pelvisShiftX * 0.026 + 0.28 * liftFactorR))
+    : 0.5;
+  const weightR = state.grounded ? (1.0 - weightL) : 0.5;
+
+  document.getElementById("ph-hair").textContent = state.hairLag.toFixed(1);
+  document.getElementById("ph-bangs").textContent = state.bangsTipLag.toFixed(1);
+  document.getElementById("ph-skirt").textContent = state.skirtLag.toFixed(1);
+  document.getElementById("ph-leg").textContent = state.grounded ? `${maxSlide.toFixed(2)}px` : `${Math.max(liftL, liftR).toFixed(1)}px`;
+
+  // =========================================================================
+  // LAYER -1: v7 摄影棚体积光束（轻柔斜射大气光，随场景光效自动着色！）
+  // =========================================================================
+  if (!state.checkerBg && state.mode !== "exploded" && state.lightPreset !== "studio") {
+    const sc = lightP.shaftCol;
+    const dirS = lightP.keyDir[0] < 0 ? -1 : 1;
+    for (let bi = 0; bi < 3; bi++) {
+      const bx0 = dirS * (260 - bi * 145) + Math.sin(t * 0.45 + bi) * 14;
+      const bw = 115 + bi * 28;
+      const bx1 = bx0 - dirS * 340;
+      drawGradData([
+        bx0 - bw * 0.5, -560, sc[0], sc[1], sc[2], 0.0,
+        bx0,            -560, sc[0], sc[1], sc[2], sc[3] * (1.0 - bi * 0.18),
+        bx1 - bw * 0.8,  480, sc[0], sc[1], sc[2], 0.0,
+        bx1,             480, sc[0], sc[1], sc[2], sc[3] * 0.25,
+      ], gl.TRIANGLE_STRIP);
+      drawGradData([
+        bx0,            -560, sc[0], sc[1], sc[2], sc[3] * (1.0 - bi * 0.18),
+        bx0 + bw * 0.5, -560, sc[0], sc[1], sc[2], 0.0,
+        bx1,             480, sc[0], sc[1], sc[2], sc[3] * 0.25,
+        bx1 + bw * 0.8,  480, sc[0], sc[1], sc[2], 0.0,
+      ], gl.TRIANGLE_STRIP);
+    }
+  }
+
+  // =========================================================================
+  // LAYER 00: 摄影棚透视地面 + 真实靴子倒影 + 双足承重接触 AO 阴影
+  // =========================================================================
+  if (state.grounded && state.mode !== "exploded") {
+    const floorCx = pelvisShiftX * 0.25;
+    if (!state.checkerBg) {
+      const hY = floorY - 66;
+      const bY = floorY + 240;
+      const isWhite = state.lightPreset === "studio";
+      const fCol = isWhite ? [0.68, 0.66, 0.78] : [0.14, 0.11, 0.28];
+      const fBot = isWhite ? [0.58, 0.56, 0.68] : [0.05, 0.04, 0.11];
+      drawGradData([
+        -880, hY,       fCol[0], fCol[1], fCol[2], 0.00,
+         880, hY,       fCol[0], fCol[1], fCol[2], 0.00,
+        -880, floorY,   fCol[0], fCol[1], fCol[2], isWhite ? 0.22 : 0.40,
+         880, floorY,   fCol[0], fCol[1], fCol[2], isWhite ? 0.22 : 0.40,
+        -880, bY,       fBot[0], fBot[1], fBot[2], isWhite ? 0.36 : 0.72,
+         880, bY,       fBot[0], fBot[1], fBot[2], isWhite ? 0.36 : 0.72,
+      ], gl.TRIANGLE_STRIP);
+      drawSoftEllipse(floorCx, floorY + 3, 240, 36, [curRimCol[0] * 0.32, curRimCol[1] * 0.26, curRimCol[2] * 0.48, isWhite ? 0.10 : 0.26], [0.06, 0.05, 0.14, 0.0], 44);
+      drawEllipseRing(floorCx, floorY + 3, 172, 21, [curRimCol[0], curRimCol[1], curRimCol[2], isWhite ? 0.22 : 0.16], 56);
+    }
+
+    const lifts = [liftL, liftR];
+    legStates.forEach((ls, i) => {
+      if (!isVis(ls.key) || !ls.im) return;
+      const rAlpha = STUDIO_CONFIG.ground.reflectionAlpha * Math.exp(-lifts[i] / 22.0);
+      if (rAlpha < 0.01) return;
+      const fy = ls.restSoleY;
+      drawArtMesh(ls.im, 8, 12, (u, v) => {
+        const [px, py] = deformLimb3Zone(u, v, ls.w, ls.h, ls.hipX, ls.hipY, ls.hipAng, ls.kneeAng, ls.ankleAng, 0.43, 0.78, ls.squeezeBands, ls.squash, ls.isPlanted, ls.axialScale);
+        return [px, 2 * fy - py];
+      }, {
+        alpha: rAlpha,
+        tint: [0.78, 0.72, 1.0],
+        legFx: [0, 0, 0, fy - 1.5],
+        tights: state.sheerTights ? 1.0 : 0.0,
+        recordWire: false,
+      });
+    });
+
+    drawSoftEllipse(pelvisShiftX * 0.45, floorY + 1, 134, 19, [0.02, 0.01, 0.07, 0.48], [0.02, 0.01, 0.07, 0.0], 36);
+
+    const weights = [weightL, weightR];
+    legStates.forEach((ls, i) => {
+      if (!isVis(ls.key)) return;
+      const lift = lifts[i];
+      const wScale = 0.72 + 0.56 * weights[i];
+      const diffuseF = Math.exp(-lift / 30.0);
+      const contactF = Math.exp(-lift / 7.5);
+      const tilt = i === 0 ? 0.12 : -0.12;
+      const cxFoot = ls.footX;
+      const cxSole = ls.soleX;
+      const sy = ls.restSoleY - 1.0;
+      drawSoftEllipse(cxFoot, sy + 2.5, 42 + lift * 0.65, 10.0 + lift * 0.15, [0.02, 0.01, 0.06, 0.44 * diffuseF * wScale], [0, 0, 0, 0], 28, tilt);
+      drawSoftEllipse(cxFoot * 0.55 + cxSole * 0.45, sy, 25 + lift * 0.16, 4.8 + lift * 0.04, [0.01, 0.005, 0.03, 0.84 * contactF * wScale], [0, 0, 0, 0], 24, tilt);
+      drawSoftEllipse(cxSole, sy + 0.5, 14, 3.0, [0.005, 0.003, 0.015, 0.76 * contactF * wScale], [0, 0, 0, 0], 18, tilt);
+    });
+  }
+
+  // P0: 1:1 完整原画叠加辅助（对齐 character_full.png 精确位置！）
+  if (state.showGhost && TEX.refGhost) {
+    const g = TEX.refGhost;
+    const rx = REF_RECT.x || 0, ry = REF_RECT.y || 0;
+    const rw = REF_RECT.w || g.w, rh = REF_RECT.h || g.h;
+    drawArtMesh(g, 2, 2, (u, v) => [rx + (u - 0.5) * rw, ry + (v - 0.5) * rh], { alpha: 0.42, recordWire: false });
+  }
+
+  // =========================================================================
+  // 预先生成 P5: G² 曲率连续 RMF 双腿缠绕触手中心线（与 IK 腿 100% 同步！）
+  // =========================================================================
+  let wrapPtsL = null, wrapPtsR = null;
+  if (state.legWrap && state.mode !== "exploded") {
+    wrapPtsR = generateG2Tentacle(legStates[1], STUDIO_CONFIG.tentacleWrap.rightLeg, t, state.tentTipLagR, state.skirtLag);
+    wrapPtsL = generateG2Tentacle(legStates[0], STUDIO_CONFIG.tentacleWrap.leftLeg, t, state.tentTipLagL, state.skirtLag);
+  }
+
+  // 头部基准原点（使用 P0 自动注册后的 headBase 坐标！）
+  const headOriginX = RIG.headBase.x;
+  const headOriginY = RIG.headBase.y;
+  const ctxH = {
+    ax, ay, azRad, lean,
+    yaw3D, pitch3D,
+    cosY: Math.cos(yaw3D), sinY: Math.sin(yaw3D),
+    cosP: Math.cos(pitch3D), sinP: Math.sin(pitch3D),
+    headOriginX, headOriginY,
+    headScale: 1.0 + lean * 0.20,
+    headTx: pelvisShiftX * 0.68 + bodySway * 0.20,
+    headTy: hipDipY * 0.80 + breathHead * 1.15 + lean * 10,
+  };
+
+  // =========================================================================
+  // LAYER 01–02: v7 后发 BackHair & 双马尾 TwinTails（真 3D 颅后视差 + 240Hz 4 节点行波链！）
+  // =========================================================================
+  if (isVis("backHair") && TEX.backHair) {
+    const p = RIG.backHair, im = TEX.backHair;
+    const w = im.w * p.s, h = im.h * p.s;
+    const relX = p.x - headOriginX;
+    const relY = p.y - headOriginY;
+    drawArtMesh(im, 14, 18, (u, v) => {
+      const lx0 = relX + (u - 0.5) * w;
+      const ly0 = relY + (v - 0.5) * h;
+      const sChain = smootherstep01((v - 0.14) / 0.86);
+      const [waveX, waveY] = HAIR_CHAINS.backHair.eval(sChain, 26, h * 0.72);
+      const breeze = Math.sin(t * 1.95 - v * 3.1 + u * 2.2) * 4.8 * sChain;
+      const spreadX = (u - 0.5) * Math.abs(waveX) * 0.24 * sChain;
+      // 发顶 100% 锁定颅后 3D 壳，长发垂落段随重力平滑过渡，避免长发僵直翘起！
+      const [hx, hy] = projectHead3D(lx0 - exp * 210, ly0, "backHair", ctxH, { u, v });
+      const headW = 1.0 - 0.62 * smootherstep01((v - 0.24) / 0.58);
+      const baseX = headOriginX + ctxH.headTx + lx0 * ctxH.headScale - exp * 210;
+      const baseY = headOriginY + ctxH.headTy + ly0 * ctxH.headScale;
+      return [
+        baseX + (hx - baseX) * headW + waveX + breeze + spreadX,
+        baseY + (hy - baseY) * headW + waveY,
+      ];
+    }, {
+      tint: state.hair3D ? [0.96, 0.95, 1.01] : [1, 1, 1],
+      matFx: state.hair3D ? [1, yaw3D, pitch3D, 0.45] : [0, 0, 0, 0],
+      hairFx: [0.22, 0.50 + ax * 0.16, ax * 0.55, 0.0],
+    });
+  }
+
+  const drawTwinTailsLayer = (shellMode = "twinTails", sideFilter = 0) => {
+    if (!isVis("twinTails") || !TEX.twinTails) return;
+    const p = RIG.twinTails, im = TEX.twinTails;
+    const w = im.w * p.s, h = im.h * p.s;
+    const relX = p.x - headOriginX;
+    const relY = p.y - headOriginY;
+    const uMin = sideFilter === 1 ? 0.5 : 0.0;
+    const uMax = sideFilter === -1 ? 0.5 : 1.0;
+    const cols = sideFilter === 0 ? 14 : 8;
+    const isRibbon = !!CHAR_PROFILE.hairRibbonsFront;
+    drawArtMesh(im, cols, 16, (u, v) => {
+      const lx0 = relX + (u - 0.5) * w;
+      const ly0 = relY + (v - 0.5) * h;
+      const sChain = smootherstep01((v - 0.12) / 0.88);
+      const wR = smootherstep01((u - 0.35) / 0.30);
+      const [wlx, wly] = HAIR_CHAINS.tailL.eval(sChain, 24, h * 0.72);
+      const [wrx, wry] = HAIR_CHAINS.tailR.eval(sChain, 24, h * 0.72);
+      const waveX = wlx * (1 - wR) + wrx * wR;
+      const waveY = wly * (1 - wR) + wry * wR;
+      const breeze = Math.sin(t * 2.25 - v * 3.5 + u * 2.8) * 5.4 * sChain;
+      const [hx, hy] = projectHead3D(lx0 - exp * 165, ly0, shellMode, ctxH, { u, v, side: u < 0.5 ? -1 : 1, isRibbon });
+      const headW = shellMode === "sideLock" ? 1.0 : (1.0 - 0.54 * smootherstep01((v - 0.26) / 0.58));
+      const baseX = headOriginX + ctxH.headTx + lx0 * ctxH.headScale - exp * 165;
+      const baseY = headOriginY + ctxH.headTy + ly0 * ctxH.headScale;
+      return [
+        baseX + (hx - baseX) * headW + waveX * (shellMode === "sideLock" ? 0.45 : 1.0) + breeze * (shellMode === "sideLock" ? 0.35 : 1.0),
+        baseY + (hy - baseY) * headW + waveY * 0.45,
+      ];
+    }, {
+      uMin, uMax,
+      matFx: state.hair3D ? [1, yaw3D, pitch3D, 0.60] : [0, 0, 0, 0],
+      hairFx: [0.28, 0.50 + ax * 0.18, ax * 0.65, 0.0],
+    });
+  };
+  if (!CHAR_PROFILE.hairRibbonsFront) drawTwinTailsLayer("twinTails", 0);
+
+  // =========================================================================
+  // LAYER 03: P5 背后左右手绘触手 TentacleL / TentacleR（7 骨行波 FFD + 呼吸卷曲）
+  // =========================================================================
+  ["tentacleL", "tentacleR"].forEach((key, idx) => {
+    if (!isVis(key) || !TEX[key]) return;
+    const side = idx === 0 ? -1 : 1;
+    const p = RIG[key], im = TEX[key];
+    const w = im.w * p.s, h = im.h * p.s;
+    const ox = p.x + pelvisShiftX * 0.72 + side * exp * 185 + bodySway * 0.25;
+    const oy = p.y + hipDipY * 0.68 + breathChest * 0.85;
+    const baseRot = (p.rot * Math.PI) / 180;
+    let pullX = 0, pullY = 0;
+    if (state.pointerInside && state.mode !== "calibrate") {
+      const dxp = state.pointerCharX - ox, dyp = state.pointerCharY - oy;
+      const dist = Math.hypot(dxp, dyp);
+      if (dist < 290) {
+        const strength = (1 - dist / 290) * 18 * state.tentAmp;
+        pullX = (dxp / Math.max(20, dist)) * strength;
+        pullY = (dyp / Math.max(20, dist)) * strength;
+      }
+    }
+    drawArtMesh(im, 14, 22, (u, v) =>
+      deformBackTentacleChain(u, v, w, h, side, ox, oy, baseRot, t, state.tentAmp, state.skirtLag, pullX, pullY)
+    );
+  });
+
+  // =========================================================================
+  // LAYER 04: 内衬后裙 BackSkirt
+  // =========================================================================
+  if (isVis("backSkirt") && TEX.backSkirt) {
+    const p = RIG.backSkirt, im = TEX.backSkirt;
+    const w = im.w * p.s, h = im.h * p.s;
+    const ox = p.x + pelvisShiftX * 0.85 + bodySway * 0.28 - ax * 3.5 - exp * 125;
+    const oy = p.y + hipDipY * 0.72 + breathChest * 0.5;
+    drawArtMesh(im, 14, 12, (u, v) => {
+      const wv = Math.pow(v, 1.45);
+      const sway = state.skirtBackLag * 0.85 * wv + Math.sin(t * 1.95 - v * 2.5 + 0.7) * 4.5 * state.swingAmp * wv;
+      const flare = (u - 0.5) * (Math.abs(state.legLagL) + Math.abs(state.legLagR)) * 45 * wv;
+      return [ox + (u - 0.5) * w + sway + flare, oy + (v - 0.5) * h];
+    });
+  }
+
+  // =========================================================================
+  // LAYER 04.5: P5 G² RMF 缠绕触手【后景段 z <= 0】（绕到小腿后自然融入阴影！）
+  // =========================================================================
+  if (wrapPtsL) drawLegWrapPass(wrapPtsL, false, false);
+  if (wrapPtsR) drawLegWrapPass(wrapPtsR, false, false);
+
+  // =========================================================================
+  // LAYER 05: 双腿三段蒙皮（Contrapposto + 勒肉 + 写入 Stencil = 2/3）
+  // =========================================================================
+  clearStencilAll();
+  legStates.forEach((ls, idx) => {
+    if (!isVis(ls.key) || !ls.im) return;
+    const stencilVal = idx === 0 ? 2 : 3;
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0xFF);
+    gl.stencilFunc(gl.ALWAYS, stencilVal, 0xFF);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+
+    const sb = ls.squeezeBands;
+    const legFx = sb && sb.length
+      ? [sb[0][0], sb.length > 1 ? sb[1][0] : 0, 1.0, -99999]
+      : [0, 0, 0, -99999];
+
+    drawArtMesh(ls.im, 12, 28, (u, v) =>
+      deformLimb3Zone(u, v, ls.w, ls.h, ls.hipX, ls.hipY, ls.hipAng, ls.kneeAng, ls.ankleAng, 0.43, 0.78, sb, ls.squash, ls.isPlanted, ls.axialScale),
+      { cutoff: 0.45, legFx, tights: state.sheerTights ? 1.0 : 0.0 }
+    );
+    gl.stencilMask(0xFF);
+    gl.disable(gl.STENCIL_TEST);
+
+    const [kx, ky] = deformLimb3Zone(0.5, 0.43, ls.w, ls.h, ls.hipX, ls.hipY, ls.hipAng, ls.kneeAng, ls.ankleAng, 0.43, 0.78, null, 0, ls.isPlanted, ls.axialScale);
+    const [axp, ayp] = deformLimb3Zone(0.5, 0.78, ls.w, ls.h, ls.hipX, ls.hipY, ls.hipAng, ls.kneeAng, ls.ankleAng, 0.43, 0.78, null, 0, ls.isPlanted, ls.axialScale);
+    rigOverlayLines.push(ls.hipX, ls.hipY + 12, kx, ky, kx, ky, axp, ayp, axp, ayp, ls.soleX, ls.soleY);
+    if (ls.isPlanted) {
+      rigOverlayLines.push(ls.soleX - 18, ls.restSoleY, ls.soleX + 18, ls.restSoleY);
+    }
+    rigOverlayPoints.push(ls.hipX, ls.hipY + 12, kx, ky, axp, ayp, ls.soleX, ls.soleY);
+  });
+
+  // =========================================================================
+  // LAYER 05.5: v9 裙摆在双腿上投射的柔和 AO 阴影（严格逐腿 Stencil == 2 / 3 + 正片叠底，绝不溢出到触手或背景！）
+  // =========================================================================
+  if (state.mode !== "exploded") {
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0x00);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+    const fsIm = TEX.frontSkirt;
+    const fsHalfH = fsIm ? fsIm.h * RIG.frontSkirt.s * 0.5 : 132;
+    const aoBandH = STUDIO_CONFIG.anatomy.headH * 0.24;
+    const sy0 = RIG.frontSkirt.y + fsHalfH - 18 + hipDipY * 0.72 + breathChest * 0.5;
+    const sy1 = sy0 + aoBandH;
+    setMultiplyBlend(true);
+    legStates.forEach((ls, idx) => {
+      if (!isVis(ls.key)) return;
+      gl.stencilFunc(gl.EQUAL, idx === 0 ? 2 : 3, 0xFF);
+      const lx0 = ls.hipX - ls.w * 0.75, lx1 = ls.hipX + ls.w * 0.75;
+      drawGradData([
+        lx0, sy0, 0.55, 0.46, 0.72, 0.52,
+        lx1, sy0, 0.55, 0.46, 0.72, 0.52,
+        lx0, sy1, 0.55, 0.46, 0.72, 0.00,
+        lx1, sy1, 0.55, 0.46, 0.72, 0.00,
+      ], gl.TRIANGLE_STRIP);
+    });
+    setMultiplyBlend(false);
+
+    if (wrapPtsL) {
+      gl.stencilFunc(gl.EQUAL, 2, 0xFF);
+      drawLegWrapPass(wrapPtsL, true, true);
+    }
+    if (wrapPtsR) {
+      gl.stencilFunc(gl.EQUAL, 3, 0xFF);
+      drawLegWrapPass(wrapPtsR, true, true);
+    }
+    gl.stencilMask(0xFF);
+    gl.disable(gl.STENCIL_TEST);
+
+    if (wrapPtsL) drawLegWrapPass(wrapPtsL, true, false);
+    if (wrapPtsR) drawLegWrapPass(wrapPtsR, true, false);
+  }
+
+  // 共享躯干呼吸与重心变换（腰胯稳固支撑 + 锁骨 0 位移锚定线 + 上身脊柱弹性呼吸！）
+  const bodP = RIG.bodice;
+  const bodOx = bodP.x + pelvisShiftX * 0.78 + bodySway * 0.18 + ax * 1.8;
+  const bodOy = bodP.y + hipDipY * 0.80 - breathChest * 0.85;
+  const bodRot = pelvisTilt * 0.38 * Math.sin(t * 0.68) + ax * 0.014;
+  const deformBodiceShared = (u, v, w, h, extraY = 0) => {
+    const nx = (u - 0.5) * 2, ny = (v - 0.5) * 2;
+    const chestExpand = 1.0 + breathChest * 0.0065 * (1.0 - Math.min(1.0, Math.abs(ny + 0.15)));
+    const sx = (chestExpand + lean * (0.055 - ny * 0.04)) * (1 - ax * nx * 0.030);
+    const sy = 1.0 + breathChest * 0.004 + lean * 0.018;
+    const [rx, ry] = rot2d((u - 0.5) * w * sx, (v - 0.5) * h * sy + extraY, bodRot);
+    return [bodOx + rx, bodOy + ry];
+  };
+
+  // =========================================================================
+  // LAYER 06: P1 原画真实手绘胸口与锁骨皮肤 ChestSkin（锁骨稳固锚定 + v7 皮肤 SSS！）
+  // =========================================================================
+  if (isVis("bodice") && TEX.chestSkin) {
+    const im = TEX.chestSkin;
+    const w = im.w * bodP.s, h = im.h * bodP.s;
+    drawArtMesh(im, 8, 8, (u, v) => deformBodiceShared(u, v, w, h), {
+      matFx: [2, yaw3D * 0.25, pitch3D * 0.15, 0],
+      recordWire: false,
+    });
+  }
+
+  // =========================================================================
+  // LAYER 06.5: v9 独立脖颈 ArtMesh（严密 Stencil=8 + 正片叠底暖肤下巴影，绝无紫色贴布穿帮！）
+  // =========================================================================
+  clearStencilAll();
+  if (isVis("neckBase") && TEX.neckBase) {
+    const np = RIG.neckBase, im = TEX.neckBase;
+    const nw = im.w * np.s, nh = im.h * np.s;
+    const neckRot = azRad * 0.30 + bodRot * 0.5;
+    const neckPivotY = nh * 0.34;
+    const neckOx = np.x + ctxH.headTx * 0.86 + ax * 1.8;
+    const neckOy = np.y + ctxH.headTy * 0.88;
+
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0xFF);
+    gl.stencilFunc(gl.ALWAYS, 8, 0xFF);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+
+    // cutoff: 0.65 仅在颈部实心皮肤内部写入 Stencil=8，严防投影渗出颈部轮廓之外！
+    drawArtMesh(im, 8, 10, (u, v) => {
+      const lx = (u - 0.5) * nw;
+      const ly = (v - 0.5) * nh;
+      const [rx, ry] = rot2d(lx, ly - neckPivotY, neckRot);
+      return [neckOx + rx, neckOy + neckPivotY + ry];
+    }, { cutoff: 0.65, matFx: [2, yaw3D * 0.40, pitch3D * 0.25, 0] });
+
+    // v9: 真·正片叠底暖桃粉 V 型下巴投影（严格裁剪在 Stencil==8 颈部皮肤内部！）
+    if (TEX.chinShadow && state.mode !== "exploded") {
+      gl.stencilMask(0x00);
+      gl.stencilFunc(gl.EQUAL, 8, 0xFF);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      setMultiplyBlend(true);
+      const csIm = TEX.chinShadow;
+      const shDx = ax * 4.2;
+      const shDy = -ay * 3.8 + 1.0;
+      drawArtMesh(csIm, 8, 6, (u, v) => {
+        const lx = (u - 0.5) * nw + shDx;
+        const ly = (v - 0.5) * nh + shDy;
+        const [rx, ry] = rot2d(lx, ly - neckPivotY, neckRot * 1.25);
+        return [neckOx + rx, neckOy + neckPivotY + ry];
+      }, { alpha: 0.82, recordWire: false });
+      setMultiplyBlend(false);
+    }
+    gl.stencilMask(0xFF);
+    gl.disable(gl.STENCIL_TEST);
+  }
+
+  // =========================================================================
+  // LAYER 07–08: 上衣胸衣 Bodice / 颈环 Choker 与 星空/百褶前裙 FrontSkirt（自动适配“裙压上衣”与“上衣压裙”两种版型！）
+  // =========================================================================
+  const drawFrontSkirtLayer = () => {
+    clearStencilAll();
+    if (isVis("frontSkirt") && TEX.frontSkirt) {
+      const p = RIG.frontSkirt, im = TEX.frontSkirt;
+      const w = im.w * p.s, h = im.h * p.s;
+      const ox = p.x + pelvisShiftX * 0.85 + bodySway * 0.32 + ax * 3.0 + exp * 105;
+      const oy = p.y + hipDipY * 0.74 - breathChest * 0.45;
+      const pushL = Math.max(0, state.legLagL) * 65;
+      const pushR = Math.max(0, -state.legLagR) * 75;
+
+      gl.enable(gl.STENCIL_TEST);
+      gl.stencilMask(0xFF);
+      gl.stencilFunc(gl.ALWAYS, 16, 0xFF);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+
+      drawArtMesh(im, 18, 16, (u, v) => {
+        const wv = Math.pow(v, 1.38);
+        const wTip = Math.pow(v, 2.3);
+        const sway = state.skirtLag * 1.05 * wv + Math.sin(t * 1.95 - v * 2.7) * 7.2 * state.swingAmp * wTip;
+        const leftZone = Math.max(0, 0.5 - u) * 2;
+        const rightZone = Math.max(0, u - 0.5) * 2;
+        const legFlareX = (-leftZone * pushL + rightZone * pushR) * wv;
+        const legLiftY = -(leftZone * pushL + rightZone * pushR) * 0.20 * wv;
+        const perspX = 1.0 - ax * (u - 0.5) * 0.045;
+        return [ox + (u - 0.5) * w * perspX + sway + legFlareX, oy + (v - 0.5) * h + legLiftY];
+      }, { cutoff: 0.32 });
+      gl.stencilMask(0xFF);
+      gl.disable(gl.STENCIL_TEST);
+    }
+  };
+  const drawBodiceAndChoker = () => {
+    if (isVis("bodice") && TEX.bodice) {
+      const im = TEX.bodice;
+      const w = im.w * bodP.s, h = im.h * bodP.s;
+      drawArtMesh(im, 14, 14, (u, v) => deformBodiceShared(u, v, w, h));
+      rigOverlayLines.push(
+        bodOx, bodOy + h * 0.42, bodOx, bodOy - h * 0.45,
+        bodOx - w * 0.38, bodOy - h * 0.36, bodOx + w * 0.38, bodOy - h * 0.36
+      );
+      rigOverlayPoints.push(bodOx, bodOy + h * 0.42, bodOx, bodOy - h * 0.36, bodOx, bodOy - h * 0.45);
+    }
+    if (isVis("choker") && TEX.choker) {
+      const cp = RIG.choker, im = TEX.choker;
+      const w = im.w * cp.s, h = im.h * cp.s;
+      const chDx = (cp.x - bodP.x) + ax * 1.4;
+      const chDy = (cp.y - bodP.y) - breathChest * 0.35;
+      drawArtMesh(im, 8, 6, (u, v) => {
+        const pt = deformBodiceShared(u, v, w, h);
+        return [pt[0] + chDx, pt[1] + chDy];
+      });
+    }
+  };
+  if (CHAR_PROFILE.bodiceOverSkirt) {
+    drawFrontSkirtLayer();
+    drawBodiceAndChoker();
+  } else {
+    drawBodiceAndChoker();
+    drawFrontSkirtLayer();
+  }
+
+  // =========================================================================
+  // LAYER 09: P2 三段手臂 FK 链（盂肱肩枢轴 -> 手肘内收 -> 蕾丝手腕，压在星空裙前并投射接触影！）
+  // =========================================================================
+  const armJointData = ["armL", "armR"].map((key, idx) => {
+    const dir = idx === 0 ? -1 : 1;
+    const p = RIG[key], im = TEX[key];
+    const meta = ARM_META[key] || { shoulderU: dir < 0 ? 0.82 : 0.18, shoulderV: 0.10, elbowU: dir < 0 ? 0.66 : 0.33, elbowV: 0.425, wristU: dir < 0 ? 0.40 : 0.60, wristV: 0.687 };
+    const w = im ? im.w * p.s : 170, h = im ? im.h * p.s : 380;
+    // 盂肱肩关节位置（呼吸时肩部轻抬 +1px！）
+    const shX = p.x + (meta.shoulderU - 0.5) * w + pelvisShiftX * 0.72 + bodySway * 0.28 + dir * exp * 115;
+    const shY = p.y + (meta.shoulderV - 0.5) * h + hipDipY * 0.78 - breathChest * 1.05;
+    const baseRot = (p.rot * Math.PI) / 180;
+    const lag = idx === 0 ? state.armLagL : state.armLagR;
+    // 自然内收肘部、轻提裙边，叠加 80–120ms 滞后跟随摆动
+    const shAng = baseRot + dir * (-0.018 + lean * 0.042) + Math.sin(t * 1.85 + idx * 0.85) * 0.024 * state.swingAmp - lag * 0.65;
+    const elAng = dir * 0.028 + Math.sin(t * 1.85 + idx * 0.85 - 0.65) * 0.032 * state.swingAmp - lag * 0.85;
+    const wrAng = dir * (-0.022) + Math.sin(t * 1.85 + idx * 0.85 - 1.25) * 0.038 * state.swingAmp - lag * 0.55;
+    return { key, idx, dir, p, im, meta, w, h, shX, shY, shAng, elAng, wrAng };
+  });
+
+  // P2: 双手轻压在星空裙前层上的柔和接触阴影（Stencil = 16 严格裁剪于裙摆表面！）
+  if (state.mode !== "exploded") {
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0x00);
+    gl.stencilFunc(gl.EQUAL, 16, 0xFF);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+    armJointData.forEach((ad) => {
+      if (!isVis(ad.key) || !ad.im) return;
+      const [hx, hy] = deformArm3Seg(ad.meta.wristU, 0.83, ad.w, ad.h, ad.meta, ad.shX, ad.shY, ad.shAng, ad.elAng, ad.wrAng);
+      drawSoftEllipse(hx + ad.dir * 3, hy + 5, 34, 42, [0.08, 0.04, 0.18, 0.34], [0.08, 0.04, 0.18, 0.0], 24, ad.dir * -0.45);
+    });
+    gl.stencilMask(0xFF);
+    gl.disable(gl.STENCIL_TEST);
+  }
+
+  armJointData.forEach((ad) => {
+    if (!isVis(ad.key) || !ad.im) return;
+    drawArtMesh(ad.im, 10, 18, (u, v) =>
+      deformArm3Seg(u, v, ad.w, ad.h, ad.meta, ad.shX, ad.shY, ad.shAng, ad.elAng, ad.wrAng),
+      { matFx: [2, yaw3D * 0.20, pitch3D * 0.15, 0] }
+    );
+    const [ex, ey] = deformArm3Seg(ad.meta.elbowU, ad.meta.elbowV, ad.w, ad.h, ad.meta, ad.shX, ad.shY, ad.shAng, ad.elAng, ad.wrAng);
+    const [wx, wy] = deformArm3Seg(ad.meta.wristU, ad.meta.wristV, ad.w, ad.h, ad.meta, ad.shX, ad.shY, ad.shAng, ad.elAng, ad.wrAng);
+    const [hx, hy] = deformArm3Seg(ad.meta.wristU + ad.dir * 0.12, 0.90, ad.w, ad.h, ad.meta, ad.shX, ad.shY, ad.shAng, ad.elAng, ad.wrAng);
+    rigOverlayLines.push(ad.shX, ad.shY, ex, ey, ex, ey, wx, wy, wx, wy, hx, hy);
+    rigOverlayPoints.push(ad.shX, ad.shY, ex, ey, wx, wy, hx, hy);
+  });
+
+  // =========================================================================
+  // LAYER 09.5: Issue #6 腋窝/肩缝 100% 焊死泡泡袖 SleeveL / SleeveR（肩缝与腋窝绝不裂开，仅外下袖口轻随手臂！）
+  // =========================================================================
+  [["sleeveL", 0], ["sleeveR", 1]].forEach(([key, idx]) => {
+    if (!isVis(key) || !TEX[key]) return;
+    const sp = RIG[key], im = TEX[key];
+    const w = im.w * sp.s, h = im.h * sp.s;
+    const ad = armJointData[idx];
+    const shLift = -breathChest * 0.40;
+    const dxOff = sp.x - bodP.x;
+    const dyOff = sp.y - bodP.y;
+    drawArtMesh(im, 10, 10, (u, v) => {
+      const pt = deformBodiceShared(u, v, w, h, shLift);
+      // 严格焊死肩带与腋窝内侧接缝 (|u-0.5| <= 0.27 或 v <= 0.36 时权重=0)，仅外侧下方荷叶袖口柔和随手臂轻摆 18%！
+      const outerMask = smootherstep01((Math.abs(u - 0.5) - 0.27) / 0.14);
+      const cuffW = smootherstep01((v - 0.36) / 0.24) * outerMask;
+      if (cuffW < 0.001) return [pt[0] + dxOff, pt[1] + dyOff];
+      const [rx, ry] = rot2d(pt[0] - ad.shX, pt[1] - ad.shY, ad.shAng * 0.18 * cuffW);
+      return [ad.shX + rx + dxOff, ad.shY + ry + dyOff];
+    });
+  });
+
+  // =========================================================================
+  // LAYER 10–21: v7 真 3D 球颅多壳头部组（刚性凸椭球脸廓 + 果冻回弹角膜眼 + 3D 穹隆曲面立体前发！）
+  // =========================================================================
+  function drawHeadLayer3D(key, texObj, cols, rows, shell, extraFn = null, opts = {}, extraShell = null) {
+    if (!texObj) return;
+    const p = RIG[key];
+    const w = texObj.w * p.s, h = texObj.h * p.s;
+    const baseRot = (p.rot * Math.PI) / 180;
+    const relX = p.x - headOriginX;
+    const relY = p.y - headOriginY;
+    drawArtMesh(texObj, cols, rows, (u, v) => {
+      let lx = (u - 0.5) * w, ly = (v - 0.5) * h;
+      if (extraFn) { const d = extraFn(u, v, lx, ly, w, h); lx = d[0]; ly = d[1]; }
+      if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+      return projectHead3D(relX + lx, relY + ly, shell, ctxH, extraShell ? { ...extraShell, u, v } : { u, v });
+    }, opts);
+  }
+
+  // LAYER 09.8: v9 真 3D 远侧耳畔发饰遮挡（转头时远侧樱花发带自然绕至脸颊后方，同时仍垂于水手领之前！）
+  if (CHAR_PROFILE.hairRibbonsFront) {
+    if (ax < -0.14) drawTwinTailsLayer("sideLock", -1);
+    else if (ax > 0.14) drawTwinTailsLayer("sideLock", 1);
+  }
+
+  // LAYER 10: 素脸 HeadBase（刚性凸椭球真 3D 投影 + 皮肤 SSS + 写入 Stencil = 4 供 3D 额影裁剪！）
+  clearStencilAll();
+  if (isVis("headBase") && TEX.headBase) {
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0xFF);
+    gl.stencilFunc(gl.ALWAYS, 4, 0xFF);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    drawHeadLayer3D("headBase", TEX.headBase, 16, 18, "face", null, {
+      cutoff: 0.35,
+      matFx: [2, yaw3D, pitch3D, 0],
+    });
+    gl.stencilMask(0xFF);
+    gl.disable(gl.STENCIL_TEST);
+  }
+
+  // LAYER 11: 柔光腮红 Blush（紧贴脸部 3D 椭球表面！）
+  if (isVis("blush") && TEX.blush) {
+    drawHeadLayer3D("blush", TEX.blush, 8, 6, "feature", null, {
+      alpha: Math.min(1.0, state.blushCur + lean * 0.18),
+      recordWire: false,
+    }, { zOff: -1.6 });
+  }
+
+  // LAYER 12–14: v7 左右眼（Stencil 眼白裁剪 + 眨眼果冻回弹 puruXY + 角膜折射 + 上睑阴影 + 下泪光！）
+  const eyeSpecs = [
+    { key: "eyeL", side: -1, sclera: TEX.scleraL, iris: TEX.irisL, lash: TEX.eyeLashL, closed: TEX.eyeClosedL, smile: TEX.eyeSmileL, blink: state.blinkL, puruAge: state.puruAgeL },
+    { key: "eyeR", side:  1, sclera: TEX.scleraR, iris: TEX.irisR, lash: TEX.eyeLashR, closed: TEX.eyeClosedR, smile: TEX.eyeSmileR, blink: state.blinkR, puruAge: state.puruAgeR },
+  ];
+  const gazeX = Math.max(-5.6, Math.min(5.6, gazeAx * 5.2 + state.saccadeX * 0.75));
+  const gazeY = Math.max(-4.0, Math.min(4.0, -gazeAy * 3.8 - lean * 1.4 + state.saccadeY * 0.75));
+
+  eyeSpecs.forEach((es) => {
+    if (!isVis(es.key) || !es.sclera) return;
+    const useSmile = expCfg.eyeMode === "smile" || (es.side === 1 && expCfg.winkR);
+    const closedTex = useSmile ? (es.smile || es.closed) : es.closed;
+    const openY = Math.max(0.08, (1.0 - es.blink * 0.94) * state.eyeScaleYCur);
+
+    if (useSmile || es.blink > 0.72) {
+      drawHeadLayer3D(es.key, closedTex, 8, 4, "feature", (u, v, lx, ly) => [lx, ly + 4], {}, { zOff: 0.4 });
+      return;
+    }
+
+    gl.stencilMask(0x01);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.ALWAYS, 1, 0x01);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+
+    // 眼白：自带上眼睑柔和投影（matType = 4）
+    drawHeadLayer3D(es.key, es.sclera, 10, 8, "feature", (u, v, lx, ly) => [lx, ly * openY], {
+      cutoff: 0.25,
+      matFx: [4, yaw3D, pitch3D, es.blink],
+      recordWire: false,
+    }, { zOff: -0.2 });
+
+    gl.stencilMask(0x00);
+    gl.stencilFunc(gl.EQUAL, 1, 0x01);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+
+    // Live2D Forge 眨眼果冻回弹 puruXY + 双频活体水光微颤（1.45Hz + 2.35Hz）
+    const [puruX, puruY] = evalPuruXY(es.puruAge);
+    const shimmer = state.autoLife ? (Math.sin(t * Math.PI * 2 * 1.45 + es.side) * 0.008 + Math.sin(t * Math.PI * 2 * 2.35) * 0.005) : 0;
+    const irisSx = 0.94 * (1.0 + puruX + shimmer);
+    const irisSy = 0.94 * (1.0 + puruY - shimmer * 0.6) * Math.max(0.45, openY);
+    const farGazeDamp = 1.0 - Math.max(0, es.side * ax) * 0.28;
+    const irisOffsetX = (es.side === -1 ? 1.2 : -1.2) + gazeX * farGazeDamp;
+    const irisOffsetY = 1.8 + gazeY;
+
+    // 虹膜：自带角膜穹顶折射 + 上眼睑暗影 + 下泪光微闪（matType = 3）
+    drawHeadLayer3D(es.key, es.iris, 10, 10, "feature", (u, v, lx, ly) => [
+      lx * irisSx + irisOffsetX,
+      ly * irisSy + irisOffsetY,
+    ], {
+      matFx: [3, yaw3D, pitch3D, es.blink],
+      recordWire: false,
+    }, { zOff: 0.9 });
+
+    // 实时双角膜星点高光（随视线与光向轻微漂浮，赋予生动水润神采！）
+    const ep = RIG[es.key];
+    const [hlX, hlY] = projectHead3D((ep.x - headOriginX) + irisOffsetX * 0.88 - 4.2 + curLightCfg[0] * 2.2, (ep.y - headOriginY) + irisOffsetY * 0.88 - 4.5 + curLightCfg[1] * 1.8, "feature", ctxH, { zOff: 1.5 });
+    const hlPulse = 1.0 + Math.sin(t * 3.8 + es.side * 1.3) * 0.10 + Math.abs(puruY) * 1.2;
+    drawSoftEllipse(hlX, hlY, 2.3 * hlPulse, 1.9 * hlPulse, [1.0, 0.99, 0.96, 0.85], [1.0, 0.96, 0.92, 0.0], 14, -0.35);
+
+    // Panel 02 星星眼专属闪耀四角星高光（严格裁剪在眼白 Stencil 内部！）
+    if (expCfg.starry) {
+      const [scx, scy] = projectHead3D((ep.x - headOriginX) + irisOffsetX, (ep.y - headOriginY) + irisOffsetY, "feature", ctxH, { zOff: 1.6 });
+      const pulse = 1.0 + Math.sin(t * 7.5 + es.side) * 0.16;
+      const rBig = 7.2 * pulse, rIn = 1.8 * pulse;
+      const starVerts = [scx, scy, 1.0, 0.97, 0.72, 0.96];
+      for (let k = 0; k <= 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        const rr = k % 2 === 0 ? rBig : rIn;
+        starVerts.push(scx + Math.cos(ang) * rr, scy + Math.sin(ang) * rr, 1.0, 0.90, 0.45, 0.85);
+      }
+      drawGradData(starVerts, gl.TRIANGLE_FAN);
+    }
+
+    gl.disable(gl.STENCIL_TEST);
+    gl.stencilMask(0xFF);
+    drawHeadLayer3D(es.key, es.lash, 10, 8, "feature", (u, v, lx, ly) => [lx, ly * openY], {}, { zOff: 1.1 });
+  });
+
+  // LAYER 15: 口型差分 Mouth（支持 12 表情动态唇角微翘/勾唇/悲伤/嘟嘴 ArtMesh 柔变！）
+  if (isVis("mouth") && TEX.mouths && TEX.mouths.length) {
+    const mTex = TEX.mouths[Math.max(0, Math.min(state.mouthIdx, TEX.mouths.length - 1))];
+    drawHeadLayer3D("mouth", mTex, 10, 6, "feature", (u, v, lx, ly) => {
+      const nu = (u - 0.5) * 2.0; // -1..+1
+      const cornerBend = -(nu * nu) * state.mouthCurveCur * 3.8 - nu * state.mouthSkewCur * 2.4;
+      return [lx * state.mouthSxCur, ly + lean * 2.0 + cornerBend];
+    }, {}, { zOff: 0.6 });
+  }
+
+  // LAYER 15.5: 底层实体眉毛
+  [["browL", -1, TEX.browL], ["browR", 1, TEX.browR]].forEach(([key, side, texObj]) => {
+    if (!isVis(key) || !texObj) return;
+    const tiltRad = (state.browTiltCur * side * Math.PI) / 180;
+    const blinkDrop = (side === -1 ? state.blinkL : state.blinkR) * 3.0;
+    drawHeadLayer3D(key, texObj, 6, 4, "feature", (u, v, lx, ly) => {
+      const [rx, ry] = rot2d(lx, ly, tiltRad);
+      return [rx, ry + state.browYCur + blinkDrop];
+    }, { alpha: 0.92, recordWire: false }, { zOff: 1.0 });
+  });
+
+  // =========================================================================
+  // LAYER 16: v9 真 3D 曲面正片叠底额头投影（Stencil = 4 投射在 3D 额头椭球上，柔和通透不发灰！）
+  // =========================================================================
+  if (state.hair3D && isVis("frontBangs") && TEX.bangsShadow && state.mode !== "exploded") {
+    const p = RIG.frontBangs, im = TEX.bangsShadow;
+    const w = im.w * p.s, h = im.h * p.s;
+    const relX = p.x - headOriginX;
+    const relY = p.y - headOriginY;
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilMask(0x00);
+    gl.stencilFunc(gl.EQUAL, 4, 0x04);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+    setMultiplyBlend(true);
+
+    const shDx = (-curLightCfg[0] * 4.0 - ctxH.sinY * 8.5) * state.hairDepth;
+    const shDy = (-curLightCfg[1] * 3.0 + 3.6 + ctxH.sinP * 6.5) * state.hairDepth;
+    drawArtMesh(im, 16, 12, (u, v) => {
+      const wv = smootherstep01((v - 0.24) / 0.72);
+      const [tipDx] = HAIR_CHAINS.bangs[2].eval(wv, 10, h);
+      const lx = relX + (u - 0.5) * w + tipDx * 0.40 + shDx;
+      const ly = relY + (v - 0.5) * h + shDy;
+      return projectHead3D(lx, ly, "bangsShadow", ctxH, { u, v });
+    }, { alpha: 0.68 * Math.min(1.15, state.hairDepth), recordWire: false });
+    setMultiplyBlend(false);
+    gl.stencilMask(0xFF);
+    gl.disable(gl.STENCIL_TEST);
+  }
+
+  // =========================================================================
+  // LAYER 17: v8 左右耳后垂落鬓发 SideLockL / SideLockR（外移至耳颊外缘 + 远景轻微景深柔焦 + 严格护脸不侵眼！）
+  // =========================================================================
+  [["sideLockL", -1, HAIR_CHAINS.sideL], ["sideLockR", 1, HAIR_CHAINS.sideR]].forEach(([key, side, chain]) => {
+    if (!isVis(key) || !TEX[key]) return;
+    const p = RIG[key], im = TEX[key];
+    const w = im.w * p.s, h = im.h * p.s;
+    const relX = p.x - headOriginX;
+    const relY = p.y - headOriginY;
+    const baseRot = (p.rot * Math.PI) / 180;
+    const farSide = Math.max(0, side * ax);
+    const tint = [0.955 - farSide * 0.08, 0.945 - farSide * 0.08, 1.00 - farSide * 0.03];
+
+    drawArtMesh(im, 10, 16, (u, v) => {
+      let lx = (u - 0.5) * w;
+      let ly = (v - 0.5) * h;
+      const sChain = smootherstep01((v - 0.10) / 0.90);
+      const [wx, wy] = chain.eval(sChain, 15, h * 0.85);
+      // 严禁内侧摆动侵过脸颊边缘（夹持向内偏移量！）
+      const clampedWx = side < 0 ? Math.min(4.0, wx) : Math.max(-4.0, wx);
+      const breeze = Math.sin(t * 2.15 - v * 3.1 + (side < 0 ? 0.3 : 1.7)) * 3.0 * sChain;
+      if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+      return projectHead3D(relX + lx + clampedWx + breeze + side * exp * 115, relY + ly + wy, "sideLock", ctxH, { u, v, side });
+    }, {
+      tint,
+      matFx: state.hair3D ? [1, yaw3D, pitch3D, 0.65] : [0, 0, 0, 0],
+      hairFx: [0.28, 0.50 + ax * 0.18, ax * 0.72, 0.0],
+      strandFx: [0.5, 0.35, 0.0, state.hair3D ? 0.24 * Math.min(1.2, state.hairDepth) : 0.0],
+    });
+
+    // 记录鬓发 4 节点行波骨骼
+    let prevPt = null;
+    for (let k = 0; k <= 4; k++) {
+      const vk = 0.08 + (k / 4) * 0.84;
+      const sChain = smootherstep01((vk - 0.10) / 0.90);
+      const [wx, wy] = chain.eval(sChain, 15, h * 0.85);
+      const clampedWx = side < 0 ? Math.min(4.0, wx) : Math.max(-4.0, wx);
+      const pt = projectHead3D(relX + clampedWx, relY + (vk - 0.5) * h + wy, "sideLock", ctxH, { u: 0.5, v: vk, side });
+      rigOverlayPoints.push(pt[0], pt[1]);
+      if (prevPt) rigOverlayLines.push(prevPt[0], prevPt[1], pt[0], pt[1]);
+      prevPt = pt;
+    }
+  });
+  if (CHAR_PROFILE.hairRibbonsFront) {
+    if (ax < -0.14) drawTwinTailsLayer("sideLock", 1);
+    else if (ax > 0.14) drawTwinTailsLayer("sideLock", -1);
+    else drawTwinTailsLayer("sideLock", 0);
+  }
+
+  // =========================================================================
+  // LAYER 18–20: v8 专业级 5 层真视差景深前发堆栈（彻底终结单层平面感与头发侵脸！）
+  //   L18a: hairCrownBase     （后景发冠托底，保证转头层间错动绝不露头皮缝）
+  //   L18b: sideBangsL / R    （中景两边刘海独立层 + 星形发卡，外扩清眼清颊 + 景深柔焦 + 写 Stencil=32！）
+  //   L19a: centerBangsShadow （前刘海投射在两边刘海上的实时移动层间投影，Stencil=32 严格裁剪！）
+  //   L19b: bangsBack         （正中前刘海 3D 向内挤出厚度层，转头可见发片立体厚边！）
+  //   L19c: centerBangs       （前景正中前刘海主层，+14px 领先于两边刘海，锐利合焦 + Kajiya-Kay 双瓣丝光！）
+  //   L20 : bangsHeroTip      （超前景正中单束主发梢，+21px 额外前景层次！）
+  // =========================================================================
+  if (isVis("frontBangs") && TEX.frontBangs) {
+    const p = RIG.frontBangs, im = TEX.frontBangs;
+    const w = im.w * p.s, h = im.h * p.s;
+    const relX = p.x - headOriginX;
+    const relY = p.y - headOriginY;
+    const baseRot = (p.rot * Math.PI) / 180;
+    const bangAnchorsU = [0.16, 0.33, 0.50, 0.67, 0.84];
+
+    const bangsWaveXY = (u, v) => {
+      const sChain = smootherstep01((v - 0.20) / 0.78);
+      if (sChain < 0.0005) return [0, 0];
+      let wSum = 0, dxSum = 0, dySum = 0;
+      for (let i = 0; i < 5; i++) {
+        const du = (u - bangAnchorsU[i]) / 0.165;
+        const wi = Math.exp(-du * du);
+        const [cx, cy] = HAIR_CHAINS.bangs[i].eval(sChain, 12.0, h * 0.78);
+        wSum += wi;
+        dxSum += wi * cx;
+        dySum += wi * cy;
+      }
+      const breeze = Math.sin(t * 2.15 - v * 3.1 + u * 4.6) * 1.75 * sChain;
+      return [dxSum / Math.max(0.01, wSum) + breeze, dySum / Math.max(0.01, wSum)];
+    };
+
+    const sheenCenter = 0.50 + ax * 0.24 - curLightCfg[0] * 0.18;
+    const sheenStr = state.hair3D ? 0.56 * Math.min(1.25, state.hairDepth) : 0.0;
+    const hasLayeredTex = state.hair3D && TEX.hairCrownBase && TEX.sideBangsL && TEX.sideBangsR && TEX.centerBangs;
+
+    if (hasLayeredTex) {
+      // L18a: 后景发冠托底层 hairCrownBase（100% 封死发顶分缝！）
+      drawArtMesh(TEX.hairCrownBase, 18, 10, (u, v) => {
+        let lx = (u - 0.5) * w;
+        let ly = (v - 0.5) * h;
+        if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+        return projectHead3D(relX + lx, relY + ly, "hairCrown", ctxH, { u, v });
+      }, {
+        matFx: [1, yaw3D, pitch3D, 0.70],
+        hairFx: [sheenStr * 0.75, sheenCenter, ax * 0.75, 0.0],
+        recordWire: false,
+      });
+
+      // L18b: 中景左右独立两边刘海 sideBangsL / sideBangsR（写 Stencil = 32 接收前刘海立体层间阴影！）
+      clearStencilAll();
+      gl.enable(gl.STENCIL_TEST);
+      gl.stencilMask(0xFF);
+      gl.stencilFunc(gl.ALWAYS, 32, 0xFF);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+
+      [["sideBangsL", -1, TEX.sideBangsL, HAIR_CHAINS.bangs[0]], ["sideBangsR", 1, TEX.sideBangsR, HAIR_CHAINS.bangs[4]]].forEach(([, side, sTex, sChainObj]) => {
+        const farSide = Math.max(0, side * ax);
+        const sTint = [0.975 - farSide * 0.06, 0.968 - farSide * 0.06, 1.01 - farSide * 0.02];
+        drawArtMesh(sTex, 16, 16, (u, v) => {
+          const sC = smootherstep01((v - 0.18) / 0.80);
+          const [wx, wy] = sChainObj.eval(sC, 11.0, h * 0.82);
+          const breeze = Math.sin(t * 2.05 - v * 3.0 + (side < 0 ? 0.5 : 2.3)) * 1.9 * sC;
+          let lx = (u - 0.5) * w + wx + breeze + side * exp * 55;
+          let ly = (v - 0.5) * h + wy;
+          if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+          return projectHead3D(relX + lx, relY + ly, "sideBangs", ctxH, { u, v, side });
+        }, {
+          cutoff: 0.25,
+          tint: sTint,
+          matFx: [1, yaw3D, pitch3D, 0.88],
+          hairFx: [sheenStr * 0.82, sheenCenter, ax * 0.88, 0.0],
+          strandFx: [0.5, 0.35, 0.0, 0.12 * Math.min(1.2, state.hairDepth)],
+        });
+      });
+
+      // L19a: 前刘海投射在两边刘海上的实时移动正片叠底层间投影（Stencil == 32 严格贴合两边刘海表面！）
+      if (TEX.centerBangsShadow && state.mode !== "exploded") {
+        gl.stencilMask(0x00);
+        gl.stencilFunc(gl.EQUAL, 32, 0xFF);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+        setMultiplyBlend(true);
+        const cShDx = (-curLightCfg[0] * 3.5 - ctxH.sinY * 6.5) * state.hairDepth;
+        const cShDy = (2.6 + ctxH.sinP * 4.0) * state.hairDepth;
+        drawArtMesh(TEX.centerBangsShadow, 16, 12, (u, v) => {
+          const [wx, wy] = bangsWaveXY(u, v);
+          let lx = (u - 0.5) * w + wx * 0.85 + cShDx;
+          let ly = (v - 0.5) * h + wy * 0.85 + cShDy;
+          if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+          return projectHead3D(relX + lx, relY + ly, "sideBangs", ctxH, { u, v, side: u < 0.5 ? -1 : 1, zOff: 1.0 });
+        }, { alpha: 0.65 * Math.min(1.18, state.hairDepth), recordWire: false });
+        setMultiplyBlend(false);
+      }
+      gl.stencilMask(0xFF);
+      gl.disable(gl.STENCIL_TEST);
+
+      // L19b: 正中前刘海 3D 向内挤出发片厚度层 bangsBack
+      if (TEX.bangsBack && state.mode !== "exploded") {
+        const thickY = 2.1 * state.hairDepth;
+        drawArtMesh(TEX.bangsBack, 16, 12, (u, v) => {
+          const [wx, wy] = bangsWaveXY(u, v);
+          let lx = (u - 0.5) * w + wx * 0.92;
+          let ly = (v - 0.5) * h + wy * 0.92 + thickY;
+          if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+          return projectHead3D(relX + lx, relY + ly, "bangsBack", ctxH, { u, v });
+        }, { alpha: 0.72 * Math.min(1.15, state.hairDepth), recordWire: false });
+      }
+
+      // L19c: 正中前景前刘海主层 centerBangs（+14px 显著领先于两边刘海，锐利合焦 + 真视差滑动！）
+      drawArtMesh(TEX.centerBangs, 20, 16, (u, v) => {
+        const [wx, wy] = bangsWaveXY(u, v);
+        let lx = (u - 0.5) * w + wx;
+        let ly = (v - 0.5) * h + wy - exp * 25;
+        if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+        return projectHead3D(relX + lx, relY + ly, "centerBangs", ctxH, { u, v });
+      }, {
+        matFx: [1, yaw3D, pitch3D, 1.08],
+        hairFx: [sheenStr * 1.08, sheenCenter, ax * 0.95, 0.04],
+        strandFx: [0.5, 0.35, 0.0, 0.0],
+      });
+
+      // L20: 正中超前景挑染主发梢 bangsHeroTip（+21px 额外前景层次！）
+      if (TEX.bangsHeroTip && state.mode !== "exploded") {
+        drawArtMesh(TEX.bangsHeroTip, 12, 12, (u, v) => {
+          const sChain = smootherstep01((v - 0.22) / 0.74);
+          const [hx, hy] = HAIR_CHAINS.bangsHero.eval(sChain, 15.0, h * 0.76);
+          let lx = (u - 0.5) * w + hx;
+          let ly = (v - 0.5) * h + hy;
+          if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+          return projectHead3D(relX + lx, relY + ly, "bangsHero", ctxH, { u, v });
+        }, {
+          matFx: [1, yaw3D, pitch3D, 1.18],
+          hairFx: [sheenStr * 1.18, sheenCenter, ax * 1.0, 0.06],
+          strandFx: [0.47, 0.10, 0.40 * Math.min(1.2, state.hairDepth), 0.0],
+          recordWire: false,
+        });
+      }
+    } else {
+      // 关闭「前发立体」时退化为整张平面前发（方便一键 A/B 对比 5 层真视差景深差异！）
+      drawArtMesh(im, 16, 14, (u, v) => {
+        const [wx, wy] = bangsWaveXY(u, v);
+        let lx = (u - 0.5) * w + wx;
+        let ly = (v - 0.5) * h + wy;
+        if (baseRot) { const r = rot2d(lx, ly, baseRot); lx = r[0]; ly = r[1]; }
+        return projectHead3D(relX + lx + exp * 40, relY + ly, "bangs", ctxH, { u, v });
+      }, { matFx: [0, 0, 0, 0], hairFx: [0, 0.5, 0, 0] });
+    }
+
+    // 记录 5 束前发 4 节点行波骨骼链（左右两束挂 sideBangs 层、中间三束挂 centerBangs 层！）
+    for (let i = 0; i < 5; i++) {
+      const ui = bangAnchorsU[i];
+      const shName = (i === 0 || i === 4) ? "sideBangs" : "centerBangs";
+      const sDir = i === 0 ? -1 : (i === 4 ? 1 : 0);
+      let prevPt = null;
+      for (let k = 0; k <= 4; k++) {
+        const vk = 0.14 + (k / 4) * 0.68;
+        const [wx, wy] = bangsWaveXY(ui, vk);
+        const pt = projectHead3D(relX + (ui - 0.5) * w + wx, relY + (vk - 0.5) * h + wy, shName, ctxH, { u: ui, v: vk, side: sDir });
+        rigOverlayPoints.push(pt[0], pt[1]);
+        if (prevPt) rigOverlayLines.push(prevPt[0], prevPt[1], pt[0], pt[1]);
+        prevPt = pt;
+      }
+    }
+  }
+
+  // LAYER 21: 二次元“透刘海”柔光眉叠层
+  [["browL", -1, TEX.browL], ["browR", 1, TEX.browR]].forEach(([key, side, texObj]) => {
+    if (!isVis(key) || !texObj) return;
+    const tiltRad = (state.browTiltCur * side * Math.PI) / 180;
+    const blinkDrop = (side === -1 ? state.blinkL : state.blinkR) * 3.0;
+    drawHeadLayer3D(key, texObj, 6, 4, "feature", (u, v, lx, ly) => {
+      const [rx, ry] = rot2d(lx, ly, tiltRad);
+      return [rx, ry + state.browYCur + blinkDrop];
+    }, { alpha: 0.40, tint: [0.96, 0.90, 1.04], recordWire: false }, { zOff: 1.2 });
+  });
+
+  // =========================================================================
+  // LAYER 22: 真实手绘花瓣慢落粒子
+  // =========================================================================
+  if (state.petalAmp > 0.01 && TEX.petals && TEX.petals.length && state.mode !== "exploded") {
+    const activeCount = Math.round(PETAL_COUNT * Math.min(1.0, state.petalAmp));
+    for (let i = 0; i < activeCount; i++) {
+      const pt = petals[i];
+      const texObj = TEX.petals[pt.texIdx % TEX.petals.length];
+      if (!texObj) continue;
+      const prog = (pt.phase + t * pt.speed * (0.65 + 0.35 * state.petalAmp)) % 1.0;
+      const alpha = Math.min(1, prog * 5.0) * Math.min(1, (1 - prog) * 4.0) * 0.88;
+      const px = pt.baseX + Math.sin(t * pt.driftFreq + i * 1.7) * pt.driftAmp + state.skirtLag * 0.40;
+      const py = pt.startY + prog * pt.fallDist;
+      const rot = t * pt.spinSpeed + i;
+      const flipX = 0.35 + 0.65 * Math.abs(Math.cos(t * pt.spinSpeed * 0.8 + i));
+      const pw = texObj.w * pt.scale * flipX;
+      const ph = texObj.h * pt.scale;
+      drawArtMesh(texObj, 1, 1, (u, v) => {
+        const [rx, ry] = rot2d((u - 0.5) * pw, (v - 0.5) * ph, rot);
+        return [px + rx, py + ry];
+      }, { alpha, recordWire: false });
+    }
+  }
+
+  // =========================================================================
+  // OVERLAYS: ArtMesh 线框 / 球面头部晶格与骨骼 / 校准框
+  // =========================================================================
+  if (state.mode === "mesh") {
+    gl.useProgram(lineProg);
+    gl.uniform2f(uLine.res, curViewW, curViewH);
+    gl.uniform3f(uLine.cam, curCamX, curCamY, curCamScale);
+    gl.bindVertexArray(lineVAO);
+    for (const item of wireframeQueue) {
+      gl.uniform4f(uLine.color, item.color[0], item.color[1], item.color[2], item.color[3]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, item.xy, gl.STREAM_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIBO);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, item.indices, gl.STREAM_DRAW);
+      gl.drawElements(gl.LINES, item.indices.length, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
+  if (state.mode === "rig") {
+    // 绘制真实 3D 球颅前发穹隆曲面晶格（直观验证前额前凸与太阳穴弧面包裹，彻底告别平面纸片！）
+    const latticeLines = [], latticePts = [];
+    const colsL = 6, rowsL = 5;
+    const minX = -88, maxX = 88, minY = -118, maxY = 56;
+    for (let r = 0; r <= rowsL; r++) {
+      const vr = r / rowsL;
+      for (let c = 0; c <= colsL; c++) {
+        const uc = c / colsL;
+        const x = minX + uc * (maxX - minX);
+        const y = minY + vr * (maxY - minY);
+        const p0 = projectHead3D(x, y, "bangs", ctxH, { u: uc, v: vr });
+        latticePts.push(p0[0], p0[1]);
+        if (c < colsL) {
+          const uc1 = (c + 1) / colsL;
+          const p1 = projectHead3D(minX + uc1 * (maxX - minX), y, "bangs", ctxH, { u: uc1, v: vr });
+          latticeLines.push(p0[0], p0[1], p1[0], p1[1]);
+        }
+        if (r < rowsL) {
+          const vr1 = (r + 1) / rowsL;
+          const p2 = projectHead3D(x, minY + vr1 * (maxY - minY), "bangs", ctxH, { u: uc, v: vr1 });
+          latticeLines.push(p0[0], p0[1], p2[0], p2[1]);
+        }
+      }
+    }
+    drawLinesRaw(latticeLines, [0.72, 0.58, 1.0, 0.78], gl.LINES);
+    drawLinesRaw(latticePts, [0.96, 0.79, 0.42, 0.95], gl.POINTS, 5.5);
+    drawLinesRaw(rigOverlayLines, [0.37, 0.92, 0.83, 0.92], gl.LINES);
+    drawLinesRaw(rigOverlayPoints, [0.96, 0.45, 0.71, 1.0], gl.POINTS, 7.5);
+  }
+
+  if (state.mode === "calibrate") {
+    const p = RIG[state.selectedPart];
+    const texKey = state.selectedPart === "eyeL" ? "scleraL"
+      : state.selectedPart === "eyeR" ? "scleraR"
+      : state.selectedPart === "mouth" ? "mouths" : state.selectedPart;
+    const texObj = Array.isArray(TEX[texKey]) ? TEX[texKey][state.mouthIdx] : TEX[texKey];
+    if (p && texObj) {
+      const hw = texObj.w * p.s * 0.5, hh = texObj.h * p.s * 0.5;
+      const bx0 = p.x - hw, bx1 = p.x + hw, by0 = p.y - hh, by1 = p.y + hh;
+      const box = [
+        bx0, by0, bx1, by0, bx1, by0, bx1, by1,
+        bx1, by1, bx0, by1, bx0, by1, bx0, by0,
+        p.x - 10, p.y, p.x + 10, p.y, p.x, p.y - 10, p.x, p.y + 10,
+      ];
+      drawLinesRaw(box, [0.96, 0.79, 0.42, 0.95], gl.LINES);
+      drawLinesRaw([p.x, p.y], [0.96, 0.45, 0.71, 1.0], gl.POINTS, 9.0);
+    }
+  }
+
+  const frameMs = performance.now() - frameStartMs;
+  fpsAcc += dt; fpsFrames++; msAcc += frameMs;
+  if (fpsAcc >= 0.35) {
+    fpsDisplay = Math.round(fpsFrames / fpsAcc);
+    msDisplay = msAcc / Math.max(1, fpsFrames);
+    fpsAcc = 0; fpsFrames = 0; msAcc = 0;
+    document.getElementById("telemetry").textContent = `${fpsDisplay} FPS · ${msDisplay.toFixed(1)}ms · ${frameDrawCalls}d · ${frameVertexCount}v`;
+  }
+
+  requestAnimationFrame(render);
+}
+
+// =========================================================================
+// 9. UI 交互与控制绑定
+// =========================================================================
+const el = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = el("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function syncParamUI(key, val) {
+  const inp = el(key);
+  const out = el("v-" + key);
+  if (!inp || !out) return;
+  inp.value = val;
+  if (key.startsWith("angle")) out.textContent = `${Number(val).toFixed(0)}°`;
+  else if (key === "mouthIdx") out.textContent = String(val);
+  else out.textContent = Number(val).toFixed(2);
+}
+
+function buildLayerOutliner() {
+  const list = el("layer-list");
+  const partSel = el("partSelect");
+  list.innerHTML = "";
+  partSel.innerHTML = "";
+  let lastGroup = "";
+  let idx = 1;
+  for (const [k, v] of Object.entries(RIG)) {
+    if (v.group !== lastGroup) {
+      lastGroup = v.group;
+      const gt = document.createElement("div");
+      gt.className = "layer-group-title";
+      gt.textContent = v.group;
+      list.appendChild(gt);
+    }
+    const item = document.createElement("div");
+    item.className = "layer-item" + (k === state.selectedPart ? " selected" : "") + (!v.vis ? " hidden-layer" : "");
+    item.innerHTML = `
+      <button class="layer-eye ${v.vis ? "" : "off"}" title="切换显示">${v.vis ? "👁" : "—"}</button>
+      <span class="layer-idx">L${String(idx++).padStart(2, "0")}</span>
+      <span class="layer-name">${v.label}</span>
+    `;
+    item.querySelector(".layer-eye").onclick = (e) => {
+      e.stopPropagation();
+      v.vis = !v.vis;
+      saveRig();
+      buildLayerOutliner();
+      syncCalUI();
+    };
+    item.onclick = () => {
+      state.selectedPart = k;
+      partSel.value = k;
+      buildLayerOutliner();
+      syncCalUI();
+    };
+    list.appendChild(item);
+
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = v.label;
+    partSel.appendChild(opt);
+  }
+  partSel.value = state.selectedPart;
+}
+
+function syncCalUI() {
+  const p = RIG[state.selectedPart];
+  if (!p) return;
+  el("calX").value = p.x; el("v-calX").textContent = Math.round(p.x);
+  el("calY").value = p.y; el("v-calY").textContent = Math.round(p.y);
+  el("calS").value = p.s; el("v-calS").textContent = p.s.toFixed(3);
+  el("calR").value = p.rot || 0; el("v-calR").textContent = `${Number(p.rot || 0).toFixed(1)}°`;
+  el("calVis").checked = p.vis;
+}
+
+function buildAtlasInspector() {
+  const grid = el("atlas-grid");
+  grid.innerHTML = "";
+  let total = 0;
+  const addCard = (name, item) => {
+    total++;
+    const card = document.createElement("div");
+    card.className = "atlas-card";
+    card.innerHTML = `
+      <div class="atlas-thumb"><img src="${item.src}" alt="${name}" /></div>
+      <div class="atlas-meta"><span>${name}</span><span>${item.w}×${item.h}</span></div>
+    `;
+    grid.appendChild(card);
+  };
+  for (const [k, v] of Object.entries(ASSETS_DATA)) {
+    if (k === "_meta") continue;
+    if (Array.isArray(v)) v.forEach((item, i) => addCard(`${k}_${i}`, item));
+    else if (v && v.src) addCard(k, v);
+  }
+  const fmtLabel = (ASSETS_META.format || "webp").toUpperCase();
+  el("atlas-count").textContent = `共 ${total} 张独立透明 RGBA ${fmtLabel} 切片`;
+}
+
+// Mode switcher
+el("mode-tabs").querySelectorAll(".seg-btn").forEach((btn) => {
+  btn.onclick = () => {
+    const m = btn.dataset.mode;
+    state.mode = m;
+    el("mode-tabs").querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    el("atlas-overlay").classList.toggle("show", m === "atlas");
+    el("cal-banner").style.display = m === "calibrate" ? "block" : "none";
+    canvas.style.cursor = m === "calibrate" ? "grab" : "crosshair";
+  };
+});
+el("btn-close-atlas").onclick = () => el("mode-tabs").querySelector('[data-mode="live"]').click();
+
+// Top feature toggles (great for A/B inspection!)
+el("btn-tights").onclick = () => {
+  state.sheerTights = !state.sheerTights;
+  el("btn-tights").classList.toggle("on", state.sheerTights);
+  showToast(state.sheerTights ? "已开启：Panel 03 半透深紫细格纹哥特丝袜" : "已切换为原画淡紫及膝袜（A/B 对比）");
+};
+el("btn-wrap").onclick = () => {
+  state.legWrap = !state.legWrap;
+  el("btn-wrap").classList.toggle("on", state.legWrap);
+  showToast(state.legWrap ? "已开启：6.5 头身大腿/小腿 G² RMF 手绘触手缠绕" : "已恢复 Panel 03 干爽腿靴剪影");
+};
+el("btn-hair3d").onclick = () => {
+  state.hair3D = !state.hair3D;
+  el("btn-hair3d").classList.toggle("on", state.hair3D);
+  showToast(state.hair3D ? "已开启：真 3D 颅顶穹隆曲面 + 5 束行波链 + Kajiya-Kay 双瓣丝光" : "已切换为平面 A4 纸前发（A/B 对比）");
+};
+el("btn-ground").onclick = () => {
+  state.grounded = !state.grounded;
+  el("btn-ground").classList.toggle("on", state.grounded);
+  showToast(state.grounded ? "已开启：解析两骨 IK 零滑步硬锁双靴（0.00px 支撑感）" : "已切换为悬空双腿自由摆动模式");
+};
+el("btn-ghost").onclick = () => {
+  state.showGhost = !state.showGhost;
+  el("btn-ghost").classList.toggle("on", state.showGhost);
+  showToast(state.showGhost ? "已开启：1:1 参考图 Panel 03 洋葱皮叠加对比" : "已关闭原画叠加");
+};
+el("btn-checker").onclick = () => {
+  state.checkerBg = !state.checkerBg;
+  el("stage-wrap").classList.toggle("checker-bg", state.checkerBg);
+  el("btn-checker").classList.toggle("on", state.checkerBg);
+};
+el("btn-show-all").onclick = () => {
+  for (const k of Object.keys(RIG)) RIG[k].vis = true;
+  state.isoGroup = "all";
+  el("iso-bar").querySelectorAll(".iso-btn").forEach((b) => b.classList.toggle("active", b.dataset.iso === "all"));
+  saveRig();
+  buildLayerOutliner();
+  syncCalUI();
+};
+el("iso-bar").querySelectorAll(".iso-btn").forEach((btn) => {
+  btn.onclick = () => {
+    state.isoGroup = btn.dataset.iso;
+    el("iso-bar").querySelectorAll(".iso-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    showToast(`分层隔离检视：${btn.textContent}`);
+  };
+});
+el("btn-export-json").onclick = () => {
+  const payload = { rig: RIG, config: STUDIO_CONFIG };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = CHAR_PROFILE.exportName || "starry_live2d_rig_v9.json";
+  a.click();
+  showToast(`已导出 ${a.download}`);
+};
+
+// Camera Framing (全身 / 半身 / 特写)
+el("cam-btns").querySelectorAll(".pill-btn").forEach((btn) => {
+  btn.onclick = () => {
+    state.camMode = btn.dataset.cam;
+    el("cam-btns").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  };
+});
+
+// Quick Micro-Actions (点头 / 歪头 / 果冻眨眼)
+el("action-btns").querySelectorAll(".pill-btn").forEach((btn) => {
+  btn.onclick = () => {
+    const a = btn.dataset.act;
+    if (a === "nod") { state.actNodT = 0; state.impulse = 0.45; }
+    else if (a === "tilt") { state.actTiltT = 0; state.actTiltDir *= -1; state.impulse = state.actTiltDir * 0.55; }
+    else if (a === "blink") { state.blinkPhase = 0; state.blinkDoublePending = false; }
+  };
+});
+
+// Studio Lighting Presets (星夜暗棚 / 暖光书房 / 月光观星 / 柔白影棚)
+el("light-btns").querySelectorAll(".pill-btn").forEach((btn) => {
+  btn.onclick = () => {
+    const l = btn.dataset.light;
+    state.lightPreset = l;
+    el("light-btns").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    const sw = el("stage-wrap");
+    sw.classList.remove("theme-warm", "theme-moon", "theme-studio");
+    const tc = (LIGHT_PRESETS[l] || LIGHT_PRESETS.starry).themeClass;
+    if (tc) sw.classList.add(tc);
+    showToast(`实时 2.5D 光效：${(LIGHT_PRESETS[l] || LIGHT_PRESETS.starry).label}`);
+  };
+});
+
+// Presets
+const PRESET_MAP = {
+  idle:     () => { state.leanZ = 0.0; state.swingAmp = 0.65; state.tentAmp = 0.90; state.legWrap = false; state.grounded = true; state.autoTrack = true; },
+  lean:     () => { state.leanZ = 0.82; state.swingAmp = 0.35; state.tentAmp = 0.78; state.autoTrack = true; },
+  turn:     () => { state.leanZ = 0.16; state.swingAmp = 0.55; state.tentAmp = 0.85; state.hair3D = true; state.autoTrack = false; },
+  swing:    () => { state.leanZ = 0.0; state.swingAmp = 1.25; state.tentAmp = 0.85; state.grounded = true; state.autoTrack = true; },
+  tentacle: () => { state.leanZ = 0.06; state.swingAmp = 0.50; state.tentAmp = 1.25; state.legWrap = true; state.autoTrack = true; },
+  talk:     () => { state.leanZ = 0.22; state.swingAmp = 0.55; state.tentAmp = 0.80; state.autoTrack = true; },
+};
+el("preset-btns").querySelectorAll(".pill-btn").forEach((btn) => {
+  btn.onclick = () => {
+    const p = btn.dataset.preset;
+    state.preset = p;
+    el("preset-btns").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    if (PRESET_MAP[p]) PRESET_MAP[p]();
+    el("btn-wrap").classList.toggle("on", state.legWrap);
+    el("btn-hair3d").classList.toggle("on", state.hair3D);
+    el("btn-ground").classList.toggle("on", state.grounded);
+    el("autoTrack").checked = state.autoTrack;
+    ["leanZ", "swingAmp", "tentAmp"].forEach((k) => syncParamUI(k, state[k]));
+  };
+});
+
+// Expressions
+el("expr-btns").querySelectorAll(".pill-btn").forEach((btn) => {
+  btn.onclick = () => {
+    const e = btn.dataset.expr;
+    state.expr = e;
+    el("expr-btns").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    const cfg = EXPRESSIONS[e];
+    if (cfg) {
+      state.mouthIdx = cfg.mouth;
+      syncParamUI("mouthIdx", cfg.mouth);
+    }
+  };
+});
+
+// Sliders
+["angleX", "angleY", "angleZ", "leanZ", "hairDepth", "mouthIdx", "swingAmp", "tentAmp", "petalAmp"].forEach((k) => {
+  const inp = el(k);
+  if (k === "mouthIdx") inp.max = Math.max(0, (ASSETS_DATA.mouths || []).length - 1);
+  inp.oninput = () => {
+    state[k] = Number(inp.value);
+    if (k.startsWith("angle")) {
+      state.autoTrack = false;
+      el("autoTrack").checked = false;
+      if (state.preset === "turn") state.preset = "idle";
+    }
+    syncParamUI(k, state[k]);
+  };
+  syncParamUI(k, state[k]);
+});
+el("autoTrack").onchange = (e) => { state.autoTrack = e.target.checked; };
+el("autoLife").onchange = (e) => { state.autoLife = e.target.checked; };
+
+// Calibration
+el("partSelect").onchange = (e) => {
+  state.selectedPart = e.target.value;
+  buildLayerOutliner();
+  syncCalUI();
+};
+["calX", "calY", "calS", "calR", "calVis"].forEach((id) => {
+  el(id).oninput = () => {
+    const p = RIG[state.selectedPart];
+    p.x = Number(el("calX").value);
+    p.y = Number(el("calY").value);
+    p.s = Number(el("calS").value);
+    p.rot = Number(el("calR").value);
+    p.vis = el("calVis").checked;
+    syncCalUI();
+    saveRig();
+    if (id === "calVis") buildLayerOutliner();
+  };
+});
+el("btnResetCal").onclick = () => {
+  RIG = structuredClone(DEFAULT_RIG);
+  localStorage.removeItem(RIG_STORAGE_KEY);
+  buildLayerOutliner();
+  syncCalUI();
+  showToast("已恢复出厂像素级校准参数");
+};
+el("btnCopyCal").onclick = () => {
+  navigator.clipboard?.writeText(JSON.stringify(RIG, null, 2));
+  showToast("已复制校准 Rig JSON");
+};
+el("btnImportCal").onclick = () => {
+  const raw = prompt("请粘贴 Rig JSON：");
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    const rigSrc = parsed && parsed.rig ? parsed.rig : parsed;
+    for (const k of Object.keys(RIG)) if (rigSrc[k]) Object.assign(RIG[k], rigSrc[k]);
+    saveRig();
+    buildLayerOutliner();
+    syncCalUI();
+    showToast("已导入校准参数");
+  } catch (err) {
+    showToast("JSON 解析失败：" + err.message);
+  }
+};
+
+// Stage pointer events
+let dragging = false, dragStartX = 0, dragStartY = 0, dragOrigX = 0, dragOrigY = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  if (state.mode === "calibrate") {
+    dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+    dragStartX = e.clientX; dragStartY = e.clientY;
+    const p = RIG[state.selectedPart];
+    dragOrigX = p.x; dragOrigY = p.y;
+  } else {
+    const r = canvas.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    state.impulse = (nx >= 0 ? 1 : -1) * 1.15;
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  const r = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  state.pointerInside = true;
+  state.pointerCharX = (sx - curCamX) / Math.max(0.01, curCamScale);
+  state.pointerCharY = (sy - curCamY) / Math.max(0.01, curCamScale);
+
+  if (dragging && state.mode === "calibrate") {
+    const p = RIG[state.selectedPart];
+    p.x = Math.round(dragOrigX + (e.clientX - dragStartX) / Math.max(0.01, curCamScale));
+    p.y = Math.round(dragOrigY + (e.clientY - dragStartY) / Math.max(0.01, curCamScale));
+    syncCalUI();
+    saveRig();
+    return;
+  }
+  if (state.autoTrack && state.mode !== "calibrate") {
+    const nx = (sx / r.width - 0.5) * 2;
+    const ny = (sy / r.height - 0.5) * 2;
+    const maxY = STUDIO_CONFIG.anatomy.maxYawDeg;
+    const maxP = STUDIO_CONFIG.anatomy.maxPitchDeg;
+    state.targetX = Math.max(-maxY, Math.min(maxY, nx * maxY));
+    state.targetY = Math.max(-maxP, Math.min(maxP, -ny * maxP));
+  }
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (dragging) {
+    dragging = false;
+    canvas.releasePointerCapture(e.pointerId);
+    canvas.style.cursor = "grab";
+  }
+});
+canvas.addEventListener("pointerleave", () => { state.pointerInside = false; });
+
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  if (state.mode === "calibrate") {
+    const p = RIG[state.selectedPart];
+    p.s = Math.max(0.08, Math.min(1.4, p.s - e.deltaY * 0.0004));
+    syncCalUI();
+    saveRig();
+  } else {
+    state.leanZ = Math.max(0, Math.min(1, state.leanZ - e.deltaY * 0.0009));
+    syncParamUI("leanZ", state.leanZ);
+  }
+}, { passive: false });
+
+window.addEventListener("keydown", (e) => {
+  if (state.mode !== "calibrate") return;
+  const p = RIG[state.selectedPart];
+  if (!p) return;
+  const step = e.shiftKey ? 5 : 1;
+  if (e.key === "ArrowLeft")       { p.x -= step; e.preventDefault(); }
+  else if (e.key === "ArrowRight") { p.x += step; e.preventDefault(); }
+  else if (e.key === "ArrowUp")    { p.y -= step; e.preventDefault(); }
+  else if (e.key === "ArrowDown")  { p.y += step; e.preventDefault(); }
+  else return;
+  syncCalUI();
+  saveRig();
+});
+
+// Boot（同步角色专属标题、光效主题、丝袜默认态与一键角色切换链接）
+document.title = `${CHAR_PROFILE.title} — WebGL2 ArtMesh Workbench`;
+if (el("brand-title")) el("brand-title").textContent = CHAR_PROFILE.title;
+if (el("btn-switch-char")) {
+  el("btn-switch-char").textContent = CHAR_PROFILE.switchLabel || "⇄ 切换角色";
+  el("btn-switch-char").href = CHAR_PROFILE.switchHref || "starry_live2d_real.html";
+}
+{
+  const decoIso = el("iso-bar") ? el("iso-bar").querySelector('[data-iso="tentacle"]') : null;
+  if (decoIso && CHAR_PROFILE.decoTabLabel) decoIso.textContent = CHAR_PROFILE.decoTabLabel;
+}
+el("btn-tights").classList.toggle("on", state.sheerTights);
+el("light-btns").querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.light === state.lightPreset));
+{
+  const tc = (LIGHT_PRESETS[state.lightPreset] || LIGHT_PRESETS.starry).themeClass;
+  if (tc) el("stage-wrap").classList.add(tc);
+}
+buildLayerOutliner();
+syncCalUI();
+buildAtlasInspector();
+loadAllTextures().then(() => {
+  requestAnimationFrame(render);
+});
+</script>
+</body>
+</html>

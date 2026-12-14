@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Starry 3D Anime Studio — Commercial MToon WebGL2 Showcase</title>
+<style>
+  :root {
+    --bg: #f5f3fa;
+    --panel: rgba(20, 16, 36, 0.86);
+    --border: rgba(182, 158, 238, 0.28);
+    --accent: #9b7bf5;
+    --accent2: #f4ce6a;
+    --text: #f3effd;
+    --muted: #b5a9d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+    background: #f5f3fa; color: var(--text);
+  }
+  #canvas-wrap { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+  .brand-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: linear-gradient(135deg, #c7a9ff, #f7d77c);
+    box-shadow: 0 0 10px #b997ff;
+  }
+  .brand h1 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.3px; }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: rgba(155, 123, 245, 0.22); color: #e2d6ff;
+    border: 1px solid rgba(182, 158, 248, 0.35);
+  }
+
+  .mode-bar, .quick-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.10);
+    background: rgba(255,255,255,0.06); color: var(--text);
+    font-size: 12px; padding: 6px 11px; border-radius: 8px;
+    cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+  }
+  .btn:hover { background: rgba(155,123,245,0.28); border-color: rgba(188,162,255,0.5); }
+  .btn.active {
+    background: linear-gradient(135deg, #7f5af0, #9b7bf5);
+    border-color: #c9b5ff; color: #fff; font-weight: 600;
+    box-shadow: 0 2px 10px rgba(127, 90, 240, 0.38);
+  }
+  .telemetry-pill {
+    font-size: 11px; font-variant-numeric: tabular-nums;
+    padding: 5px 10px; border-radius: 8px;
+    background: rgba(110, 231, 183, 0.14); color: #8ff0c9;
+    border: 1px solid rgba(110, 231, 183, 0.3);
+  }
+
+  /* Left info + optional 2D Ref PiP */
+  .left-dock {
+    position: fixed; top: 68px; left: 16px; z-index: 15;
+    display: flex; flex-direction: column; gap: 10px; max-width: 280px;
+  }
+  .info-card {
+    padding: 10px 12px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); font-size: 11.5px; line-height: 1.55; color: #d8cff0;
+  }
+  .info-card strong { color: #f6d57a; }
+  .ref-pip {
+    display: none; border-radius: 12px; overflow: hidden;
+    background: #fff; border: 2px solid rgba(155, 123, 245, 0.65);
+    box-shadow: 0 12px 32px rgba(20, 14, 38, 0.25);
+  }
+  .ref-pip.show { display: block; }
+  .ref-pip-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 5px 8px; background: #221c38; color: #e8e0ff; font-size: 11px;
+  }
+  .ref-tabs { display: flex; gap: 4px; }
+  .ref-tab {
+    border: none; background: rgba(255,255,255,0.1); color: #d7ccfa;
+    font-size: 10px; padding: 2px 6px; border-radius: 5px; cursor: pointer;
+  }
+  .ref-tab.active { background: #8f6ef5; color: #fff; font-weight: 600; }
+  .ref-pip img { display: block; width: 224px; max-height: 340px; object-fit: contain; background: #fff; }
+
+  /* Right Control Panel */
+  .panel {
+    position: fixed; top: 68px; right: 16px; bottom: 16px; width: 288px; z-index: 18;
+    padding: 12px 13px; border-radius: 14px; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .panel::-webkit-scrollbar { width: 5px; }
+  .panel::-webkit-scrollbar-thumb { background: rgba(180,160,235,0.3); border-radius: 4px; }
+  .sec-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.9px;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .grid-2 .btn, .grid-3 .btn { text-align: center; padding: 6px 6px; font-size: 11.5px; }
+
+  .slider-row {
+    display: grid; grid-template-columns: 88px 1fr 38px; align-items: center; gap: 6px;
+    font-size: 11.5px; color: #ded6f5; margin-bottom: 5px;
+  }
+  .slider-row input[type="range"] { width: 100%; accent-color: #9b7bf5; cursor: pointer; }
+  .slider-row span.val { text-align: right; font-variant-numeric: tabular-nums; color: #c7b8f5; font-size: 11px; }
+
+  .check-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: #e2daf8; padding: 3px 0;
+  }
+  .check-row input { width: 15px; height: 15px; accent-color: #9b7bf5; cursor: pointer; }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    padding: 8px; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  }
+  .stat-cell { text-align: center; }
+  .stat-cell .k { font-size: 10px; color: var(--muted); }
+  .stat-cell .v { font-size: 13px; font-weight: 700; color: #b9f5d8; font-variant-numeric: tabular-nums; }
+
+  #loading {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: rgba(246, 244, 251, 0.94); color: #2a2142; transition: opacity 0.35s ease;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 3px solid rgba(127, 90, 240, 0.22); border-top-color: #7f5af0;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="loading">
+  <div class="spinner"></div>
+  <div style="font-size:14px;font-weight:600;">正在加载 Starry Gothic MToon 3D 角色 (starry_blender_rigged.glb)...</div>
+</div>
+
+<div id="canvas-wrap"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <h1>Starry 3D Anime Studio</h1>
+    <span class="badge" id="brand-badge">MToon NPR · Blender 5.3 高精手办</span>
+  </div>
+
+  <div class="mode-bar" id="render-modes">
+    <button class="btn active" data-mode="cel">商业赛璐璐</button>
+    <button class="btn" data-mode="clay">Blender 白模</button>
+    <button class="btn" data-mode="pbr">手办 PBR</button>
+    <button class="btn" data-mode="wire">拓扑线框</button>
+  </div>
+
+  <div class="quick-bar">
+    <button class="btn active" id="btn-outline">自适应描边</button>
+    <button class="btn" id="btn-tentacles">星海触手</button>
+    <button class="btn" id="btn-refpip">2D 原画对照</button>
+    <button class="btn" id="btn-bones">骨骼</button>
+    <span class="telemetry-pill" id="fps-pill">60 FPS</span>
+  </div>
+</div>
+
+<div class="left-dock">
+  <div class="info-card">
+    <strong>商业二次元 MToon / Genshin 级实时着色</strong><br/>
+    冷暖色相偏移阴影 · 肌肤 SSS 过渡光晕 · 视角跟随发丝天使环 · 金属星饰高光 · 皮革靴面反光 · 分部件距离自适应平滑描边。<br/>
+    <span style="color:#a99ec9;">左键拖拽 360° 环绕 · 滚轮特写 · 移动鼠标实时 3D 视线追踪</span>
+  </div>
+  <div class="ref-pip" id="ref-pip">
+    <div class="ref-pip-head">
+      <span>2D 三视图对照</span>
+      <div class="ref-tabs" id="ref-tabs">
+        <button class="ref-tab active" data-src="./blender_char/ref_front.png">正面</button>
+        <button class="ref-tab" data-src="./blender_char/ref_head_front.png">面部</button>
+        <button class="ref-tab" data-src="./blender_char/ref_profile_r.png">侧面</button>
+        <button class="ref-tab" data-src="./blender_char/ref_back.png">背面</button>
+      </div>
+    </div>
+    <img id="ref-pip-img" src="./blender_char/ref_front.png" alt="2D Reference" />
+  </div>
+</div>
+
+<aside class="panel">
+  <div>
+    <div class="sec-title">3D 机位预设 CAMERA</div>
+    <div class="grid-3" id="cam-btns">
+      <button class="btn active" data-cam="full">全身</button>
+      <button class="btn" data-cam="threeq">3/4 棚拍</button>
+      <button class="btn" data-cam="portrait">面部特写</button>
+      <button class="btn" data-cam="profile">侧面轮廓</button>
+      <button class="btn" data-cam="back">背面视角</button>
+      <button class="btn" data-cam="orbit">360° 巡游</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">场景影棚 STAGE &amp; LIGHTING</div>
+    <div class="grid-2" id="stage-btns">
+      <button class="btn active" data-stage="studio">纯白日漫棚拍</button>
+      <button class="btn" data-stage="starry">星夜暗棚剧场</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">动作姿态 POSE &amp; MOTION</div>
+    <div class="grid-2" id="pose-btns">
+      <button class="btn active" data-pose="idle">优雅自然站姿</button>
+      <button class="btn" data-pose="wave">偶像挥手问候</button>
+      <button class="btn" data-pose="turn">回眸星夜舞姿</button>
+      <button class="btn" data-pose="apose">标准 A-Pose</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">3D 形态键表情 SHAPE KEYS</div>
+    <div class="grid-2" id="expr-btns">
+      <button class="btn active" data-expr="smile">甜美微笑</button>
+      <button class="btn" data-expr="happy">开心 ^ ^</button>
+      <button class="btn" data-expr="wink">俏皮 Wink</button>
+      <button class="btn" data-expr="open">惊喜张嘴</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title">实时参数微调 PARAMETERS</div>
+    <div class="check-row"><label for="chk-mouse">自动追踪鼠标视线</label><input id="chk-mouse" type="checkbox" checked /></div>
+    <div class="check-row"><label for="chk-blink">自然呼吸与自动眨眼</label><input id="chk-blink" type="checkbox" checked /></div>
+    <div class="slider-row"><span>转头 Yaw</span><input id="sl-yaw" type="range" min="-35" max="35" step="1" value="0" /><span class="val" id="v-yaw">0°</span></div>
+    <div class="slider-row"><span>抬头 Pitch</span><input id="sl-pitch" type="range" min="-20" max="20" step="1" value="0" /><span class="val" id="v-pitch">0°</span></div>
+    <div class="slider-row"><span>歪头 Roll</span><input id="sl-roll" type="range" min="-18" max="18" step="1" value="0" /><span class="val" id="v-roll">0°</span></div>
+    <div class="slider-row"><span>墨线描边粗细</span><input id="sl-outline" type="range" min="0" max="2.2" step="0.05" value="1.00" /><span class="val" id="v-outline">1.00</span></div>
+    <div class="slider-row"><span>发丝/裙摆物理</span><input id="sl-phys" type="range" min="0" max="2.0" step="0.05" value="1.00" /><span class="val" id="v-phys">1.00</span></div>
+  </div>
+
+  <div>
+    <div class="sec-title">实时模型遥测 TELEMETRY</div>
+    <div class="stats-grid">
+      <div class="stat-cell"><div class="k">分件数</div><div class="v" id="st-parts">--</div></div>
+      <div class="stat-cell"><div class="k">三角面</div><div class="v" id="st-tris">--</div></div>
+      <div class="stat-cell"><div class="k">骨骼 / 形态键</div><div class="v" id="st-bones">--</div></div>
+    </div>
+  </div>
+</aside>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// --- Renderer & Scene Setup (WebGL2, true-to-2D sRGB anime fidelity, zero deprecated APIs!) ---
+const wrap = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance',
+  alpha: false,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap; // Modern Three.js r187 soft PCF shadow map
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#f7f5fc');
+
+// Subtle Studio IBL environment for PBR Figurines mode (zero overhead on Cel mode!)
+const pmrem = new THREE.PMREMGenerator(renderer);
+const studioEnvTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.05, 60);
+camera.position.set(0.0, 0.90, 3.05);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.0, 0.84, 0.0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.42;
+controls.maxDistance = 6.5;
+controls.maxPolarAngle = Math.PI * 0.54;
+controls.update();
+
+// --- Commercial Anime Studio Lighting (Front-Top-Left Key + Back-Top-Right Rim/Fill + Hemisphere) ---
+const keyLight = new THREE.DirectionalLight(0xfffaf5, 1.38);
+keyLight.position.set(-2.1, 3.5, 3.1);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 12.0;
+const sc = 1.55;
+keyLight.shadow.camera.left = -sc;
+keyLight.shadow.camera.right = sc;
+keyLight.shadow.camera.top = sc + 0.5;
+keyLight.shadow.camera.bottom = -sc;
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.014;
+keyLight.shadow.radius = 5.5;
+scene.add(keyLight);
+
+const backFill = new THREE.DirectionalLight(0xe6e0ff, 0.68);
+backFill.position.set(1.9, 2.7, -3.0);
+scene.add(backFill);
+
+const hemiLight = new THREE.HemisphereLight(0xfaf7ff, 0xc9bee0, 0.58);
+scene.add(hemiLight);
+
+// --- Seamless Studio Cyclorama & Starry Night Sky Dome ---
+const skyUniforms = {
+  uTopColor: { value: new THREE.Color('#faf8fe') },
+  uMidColor: { value: new THREE.Color('#f4f1fa') },
+  uBotColor: { value: new THREE.Color('#e9e3f5') },
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(26, 32, 20),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vWorldDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uBotColor;
+      varying vec3 vWorldDir;
+      void main() {
+        float h = vWorldDir.y;
+        vec3 col = h >= 0.0
+          ? mix(uMidColor, uTopColor, smoothstep(0.0, 0.65, h))
+          : mix(uMidColor, uBotColor, smoothstep(0.0, 0.45, -h));
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+);
+scene.add(skyDome);
+
+// --- Soft Studio Shadow-Catcher Floor + Silky Radial Contact AO Shadow ---
+function makeContactShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 6, 128, 128, 122);
+  g.addColorStop(0.00, 'rgba(72, 54, 112, 0.28)');
+  g.addColorStop(0.28, 'rgba(82, 64, 124, 0.16)');
+  g.addColorStop(0.62, 'rgba(98, 82, 142, 0.05)');
+  g.addColorStop(1.00, 'rgba(98, 82, 142, 0.00)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const studioFloorGroup = new THREE.Group();
+const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.10, color: 0x5c4b80 });
+const studioFloor = new THREE.Mesh(new THREE.CircleGeometry(5.5, 64), shadowFloorMat);
+studioFloor.rotation.x = -Math.PI / 2;
+studioFloor.position.y = 0.0;
+studioFloor.receiveShadow = true;
+studioFloorGroup.add(studioFloor);
+
+const contactShadowMat = new THREE.MeshBasicMaterial({
+  map: makeContactShadowTexture(),
+  transparent: true,
+  depthWrite: false,
+  opacity: 0.92,
+});
+const contactShadowDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.85), contactShadowMat);
+contactShadowDisc.rotation.x = -Math.PI / 2;
+contactShadowDisc.position.set(0.04, 0.001, -0.02);
+studioFloorGroup.add(contactShadowDisc);
+scene.add(studioFloorGroup);
+
+// --- Dreamy Starry Night Theater Stage (Constellation Magic Ring + Soft-Bokeh Depth Particles) ---
+function makeMagicCircleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Soft lavender radial nebula glow under character
+  const rad = ctx.createRadialGradient(cx, cy, 18, cx, cy, 240);
+  rad.addColorStop(0.0, 'rgba(155, 123, 245, 0.24)');
+  rad.addColorStop(0.55, 'rgba(126, 98, 224, 0.09)');
+  rad.addColorStop(1.0, 'rgba(80, 56, 160, 0.00)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Outer & inner golden-lavender celestial rings
+  ctx.strokeStyle = 'rgba(222, 198, 255, 0.72)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(cx, cy, 224, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(248, 214, 124, 0.65)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cx, cy, 206, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(188, 162, 255, 0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, 152, 0, Math.PI * 2); ctx.stroke();
+
+  // 12 constellation tick marks & 4-point star nodes around perimeter
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const r0 = 206, r1 = 224;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255, 226, 138, 0.85)' : 'rgba(205, 182, 255, 0.55)';
+    ctx.lineWidth = i % 3 === 0 ? 2.0 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
+
+    if (i % 2 === 0) {
+      const sx = cx + Math.cos(a) * 180, sy = cy + Math.sin(a) * 180;
+      ctx.fillStyle = i % 4 === 0 ? '#ffe599' : '#e3d0ff';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 2.2, sy - 2.2);
+      ctx.lineTo(sx + 7, sy); ctx.lineTo(sx + 2.2, sy + 2.2);
+      ctx.lineTo(sx, sy + 7); ctx.lineTo(sx - 2.2, sy + 2.2);
+      ctx.lineTo(sx - 7, sy); ctx.lineTo(sx - 2.2, sy - 2.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeStarBokehTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0.00, 'rgba(255, 255, 255, 1.0)');
+  g.addColorStop(0.22, 'rgba(246, 236, 255, 0.82)');
+  g.addColorStop(0.55, 'rgba(195, 168, 255, 0.24)');
+  g.addColorStop(1.00, 'rgba(140, 110, 240, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  // Subtle crisp cross-glint
+  ctx.strokeStyle = 'rgba(255, 252, 240, 0.72)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(32, 10); ctx.lineTo(32, 54); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, 32); ctx.lineTo(54, 32); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const starryGroup = new THREE.Group();
+starryGroup.visible = false;
+
+const magicCircleMat = new THREE.MeshBasicMaterial({
+  map: makeMagicCircleTexture(),
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  opacity: 0.85,
+  side: THREE.DoubleSide,
+});
+const floorRing = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), magicCircleMat);
+floorRing.rotation.x = -Math.PI / 2;
+floorRing.position.y = 0.003;
+starryGroup.add(floorRing);
+
+// Dual-depth dreamy starry particle layers (near crisp golden sparkles + far soft lilac bokeh)
+const starTex = makeStarBokehTexture();
+function createStarLayer(count, rMin, rMax, size, opacity) {
+  const pts = [], cols = [];
+  const c1 = new THREE.Color('#e3c8ff'), c2 = new THREE.Color('#ffe499'), c3 = new THREE.Color('#9c8cff');
+  for (let i = 0; i < count; i++) {
+    const r = rMin + Math.random() * (rMax - rMin);
+    const ang = Math.random() * Math.PI * 2;
+    const y = 0.06 + Math.random() * 2.55;
+    pts.push(Math.cos(ang) * r, y, Math.sin(ang) * r);
+    const cc = i % 3 === 0 ? c2 : (i % 2 === 0 ? c1 : c3);
+    cols.push(cc.r, cc.g, cc.b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const mat = new THREE.PointsMaterial({
+    size,
+    map: starTex,
+    vertexColors: true,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true,
+  });
+  return new THREE.Points(geo, mat);
+}
+const starNear = createStarLayer(180, 0.72, 1.95, 0.075, 0.92);
+const starFar  = createStarLayer(260, 2.00, 4.40, 0.135, 0.58);
+starryGroup.add(starNear);
+starryGroup.add(starFar);
+scene.add(starryGroup);
+
+// --- Shared Real-Time Shader Uniforms (Stage Lighting, Outline Scale, Time) ---
+const globalShaderUniforms = {
+  uTime: { value: 0.0 },
+  uStageRimBoost: { value: 1.0 },
+  uStageShadowMul: { value: 1.0 },
+  uOutlineScale: { value: 1.0 },
+  uOutlineClayMode: { value: 0.0 },
+};
+
+// --- Smooth Averaged Outline Normal Precomputation (Eliminates Jawline Kinks & UV-Seam Splits!) ---
+function computeSmoothOutlineNormals(geometry, isHead = false) {
+  if (geometry.attributes.aSmoothNormal) return;
+  const posAttr = geometry.attributes.position;
+  const normAttr = geometry.attributes.normal;
+  if (!posAttr || !normAttr) return;
+
+  const count = posAttr.count;
+  const accum = new Map();
+  const keys = new Array(count);
+
+  // Quantize to 0.1mm so UV-seam coincident vertices weld cleanly into one smooth normal!
+  for (let i = 0; i < count; i++) {
+    const px = posAttr.getX(i), py = posAttr.getY(i), pz = posAttr.getZ(i);
+    const key = `${Math.round(px * 10000)},${Math.round(py * 10000)},${Math.round(pz * 10000)}`;
+    keys[i] = key;
+    let acc = accum.get(key);
+    if (!acc) { acc = [0, 0, 0]; accum.set(key, acc); }
+    acc[0] += normAttr.getX(i);
+    acc[1] += normAttr.getY(i);
+    acc[2] += normAttr.getZ(i);
+  }
+
+  const out = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const acc = accum.get(keys[i]);
+    let nx = acc[0], ny = acc[1], nz = acc[2];
+    const len = Math.hypot(nx, ny, nz) || 1.0;
+    nx /= len; ny /= len; nz /= len;
+
+    // For Head_Mesh, subtly blend 14% radial-from-head-center smoothing along cheek/jawline
+    // so inverted-hull outlines flow in a liquid-smooth commercial anime contour with zero kink!
+    if (isHead) {
+      const px = posAttr.getX(i);
+      const py = posAttr.getY(i) - 1.435;
+      const pz = posAttr.getZ(i) - 0.005;
+      const rl = Math.hypot(px, py, pz) || 1.0;
+      const rx = px / rl, ry = py / rl, rz = pz / rl;
+      const jawWeight = Math.max(0.0, Math.min(1.0, (1.46 - posAttr.getY(i)) / 0.14)) * 0.18;
+      nx = nx * (1.0 - jawWeight) + rx * jawWeight;
+      ny = ny * (1.0 - jawWeight) + ry * jawWeight;
+      nz = nz * (1.0 - jawWeight) + rz * jawWeight;
+      const nl = Math.hypot(nx, ny, nz) || 1.0;
+      nx /= nl; ny /= nl; nz /= nl;
+    }
+    out[i * 3] = nx;
+    out[i * 3 + 1] = ny;
+    out[i * 3 + 2] = nz;
+  }
+  geometry.setAttribute('aSmoothNormal', new THREE.BufferAttribute(out, 3));
+}
+
+// --- Per-Part Calibrated Distance-Adaptive Anime Ink Outline Materials (Fixes Double-Skinning Bug!) ---
+const outlineMatCache = new Map();
+const OUTLINE_PROFILES = {
+  face:   { thickness: 0.00070, color: '#5d3d52', clayColor: '#3a3746', depthBias: 0.00065 },
+  bangs:  { thickness: 0.00076, color: '#574072', clayColor: '#353342', depthBias: 0.00045 },
+  hair:   { thickness: 0.00105, color: '#432f5e', clayColor: '#33313f', depthBias: 0.00035 },
+  limb:   { thickness: 0.00092, color: '#52374d', clayColor: '#363442', depthBias: 0.00030 },
+  outfit: { thickness: 0.00138, color: '#2c1f3f', clayColor: '#2d2b38', depthBias: 0.00020 },
+  accent: { thickness: 0.00062, color: '#4b3754', clayColor: '#363442', depthBias: 0.00025 },
+};
+
+function getOutlineProfileKey(meshName) {
+  if (meshName === 'Head_Mesh' || meshName.startsWith('Ear_') || meshName.startsWith('Neck_')) return 'face';
+  if (meshName.startsWith('Bang_') || meshName.startsWith('Side_')) return 'bangs';
+  if (meshName.startsWith('Hair_') || meshName.startsWith('TwinTail_')) return 'hair';
+  if (meshName.startsWith('Arm_') || meshName.startsWith('Hand_') || meshName.startsWith('Finger_') || meshName.startsWith('Leg_') || meshName.startsWith('Body_')) return 'limb';
+  if (meshName.startsWith('Hairpin_') || meshName.startsWith('SleeveStar_') || meshName.startsWith('CorsetLace') || meshName.startsWith('BootLace')) return 'accent';
+  return 'outfit';
+}
+
+function getOutlineMaterial(profileKey) {
+  if (outlineMatCache.has(profileKey)) return outlineMatCache.get(profileKey);
+  const p = OUTLINE_PROFILES[profileKey] || OUTLINE_PROFILES.outfit;
+  const mat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(p.color),
+    side: THREE.BackSide,
+    depthWrite: true,
+  });
+  const colAnime = new THREE.Color(p.color);
+  const colClay = new THREE.Color(p.clayColor);
+  mat.customProgramCacheKey = () => `starry-outline-v2-${profileKey}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBaseThickness = { value: p.thickness };
+    shader.uniforms.uDepthBias = { value: p.depthBias };
+    shader.uniforms.uOutlineScale = globalShaderUniforms.uOutlineScale;
+    shader.uniforms.uOutlineClayMode = globalShaderUniforms.uOutlineClayMode;
+    shader.uniforms.uColAnime = { value: colAnime };
+    shader.uniforms.uColClay = { value: colClay };
+
+    shader.vertexShader = `
+      attribute vec3 aSmoothNormal;
+      uniform float uBaseThickness;
+      uniform float uDepthBias;
+      uniform float uOutlineScale;
+    ` + shader.vertexShader;
+
+    // Ensure skinning uses our welded smooth normal instead of split hard normals
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <beginnormal_vertex>',
+      'vec3 objectNormal = vec3( aSmoothNormal );'
+    );
+
+    // Extrude in VIEW SPACE *after* morphTarget & skinning (completely fixes double-rotation bug!)
+    // + smooth sub-linear distance scaling so portrait close-ups stay razor-delicate!
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `
+      vec4 mvPosition = vec4( transformed, 1.0 );
+      mvPosition = modelViewMatrix * mvPosition;
+      #if defined( USE_SKINNING ) || defined( USE_ENVMAP )
+        vec3 nOutView = normalize( transformedNormal );
+        #ifdef FLIP_SIDED
+          nOutView = -nOutView;
+        #endif
+      #else
+        vec3 nOutView = normalize( normalMatrix * aSmoothNormal );
+      #endif
+      float viewDist = max( 0.32, -mvPosition.z );
+      float distFactor = clamp( pow( viewDist / 2.65, 0.54 ), 0.36, 1.40 );
+      float tOut = uBaseThickness * uOutlineScale * distFactor;
+      vec3 rawDir = vec3( nOutView.xy, min( nOutView.z, 0.18 ) * 0.38 );
+      float rawLen = length( rawDir );
+      vec3 extrudeDir = rawLen > 0.0001 ? ( rawDir / rawLen ) : nOutView;
+      mvPosition.xyz += extrudeDir * tOut;
+      mvPosition.z -= uDepthBias * distFactor;
+      gl_Position = projectionMatrix * mvPosition;
+      `
+    );
+
+    shader.fragmentShader = `
+      uniform float uOutlineClayMode;
+      uniform vec3 uColAnime;
+      uniform vec3 uColClay;
+    ` + shader.fragmentShader;
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'vec4 diffuseColor = vec4( diffuse, opacity );',
+      'vec4 diffuseColor = vec4( mix( uColAnime, uColClay, uOutlineClayMode ), opacity );'
+    );
+  };
+  outlineMatCache.set(profileKey, mat);
+  return mat;
+}
+
+// --- Commercial MToon / Genshin-Inspired Anime NPR Material Builder ---
+const celMatCache = new Map();
+const clayGradTex = (() => {
+  const d = new Uint8Array([154,154,154,255, 198,198,198,255, 240,240,240,255]);
+  const t = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat);
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+})();
+const clayMat = new THREE.MeshToonMaterial({ color: 0xe4e5ec, gradientMap: clayGradTex, side: THREE.DoubleSide });
+const wireMat = new THREE.MeshBasicMaterial({ color: 0x5c4694, wireframe: true });
+
+// Linear-space calibrated material LookDev table matching Blender 5.3 Standard anime palette!
+function getAnimeMaterialProfile(matName, meshName, hasMap) {
+  const n = matName || '';
+  if (n.includes('Eye_Cornea')) return { kind: 'cornea' };
+  if (n.includes('Eye_Amber') || n.includes('Eye_Iris')) return { kind: 'eye' };
+  if (n.includes('Mouth_Interior')) {
+    return {
+      kind: 'mtoon',
+      matType: 0,
+      shadowTint: new THREE.Color(0.68, 0.45, 0.50),
+      sssTint: new THREE.Color(0.0, 0.0, 0.0),
+      sssStr: 0.0,
+      celThresh: -0.20,
+      celSoft: 0.14,
+      specStr: 0.0,
+      specPow: 12.0,
+      specCol: new THREE.Color(1.0, 0.9, 0.92),
+      rimCol: new THREE.Color(0.0, 0.0, 0.0),
+      rimStr: 0.0,
+      rimStart: 0.70,
+      rimEnd: 0.95,
+      doubleSide: true,
+    };
+  }
+  if (n.includes('Eyelash') || n.includes('Eyebrow') || n.includes('Mouth_') || n.includes('Lip_')) {
+    return {
+      kind: 'face_detail',
+      matType: 0,
+      shadowTint: new THREE.Color(0.82, 0.72, 0.78),
+      sssTint: new THREE.Color(0.0, 0.0, 0.0),
+      sssStr: 0.0,
+      celThresh: -0.25,
+      celSoft: 0.14,
+      specStr: n.includes('Lip_') ? 0.35 : 0.0,
+      specPow: 24.0,
+      specCol: new THREE.Color(1.0, 0.92, 0.94),
+      rimCol: new THREE.Color(0.0, 0.0, 0.0),
+      rimStr: 0.0,
+      rimStart: 0.65,
+      rimEnd: 0.90,
+      doubleSide: true,
+    };
+  }
+  if (n === 'Mat_Skin_Face' || meshName === 'Head_Mesh' || n === 'Mat_Skin_Ear') {
+    return {
+      kind: 'mtoon',
+      matType: 1, // Face skin: smooth cel + warm coral SSS penumbra + gentle blush (auto-scaled if map exists)
+      shadowTint: new THREE.Color(0.84, 0.65, 0.65),
+      sssTint: new THREE.Color(0.95, 0.44, 0.38),
+      sssStr: 0.18,
+      celThresh: -0.18, // Flattering anime face lighting
+      celSoft: 0.16,
+      specStr: 0.0,
+      specPow: 16.0,
+      specCol: new THREE.Color(1.0, 0.95, 0.92),
+      rimCol: new THREE.Color(1.0, 0.94, 0.90),
+      rimStr: 0.16,
+      rimStart: 0.64,
+      rimEnd: 0.88,
+      blushAmt: hasMap ? 0.0 : 0.34,
+    };
+  }
+  if (n.includes('Skin')) {
+    return {
+      kind: 'mtoon',
+      matType: 7, // Body skin: warm peach shadow + SSS penumbra glow
+      shadowTint: new THREE.Color(0.81, 0.61, 0.62),
+      sssTint: new THREE.Color(0.94, 0.42, 0.38),
+      sssStr: 0.20,
+      celThresh: -0.02,
+      celSoft: 0.12,
+      specStr: 0.06,
+      specPow: 18.0,
+      specCol: new THREE.Color(1.0, 0.95, 0.92),
+      rimCol: new THREE.Color(1.0, 0.94, 0.92),
+      rimStr: 0.18,
+      rimStart: 0.62,
+      rimEnd: 0.86,
+    };
+  }
+  if (n === 'Mat_Hair_Lavender' || n.includes('Hair_Main')) {
+    return {
+      kind: 'mtoon',
+      matType: 2, // Silky anime hair with view-dependent anisotropic angel-ring sheen!
+      shadowTint: new THREE.Color(0.54, 0.46, 0.76),
+      sssTint: new THREE.Color(0.68, 0.52, 0.95),
+      sssStr: 0.08,
+      celThresh: 0.06,
+      celSoft: 0.11,
+      specStr: 0.28,
+      specPow: 24.0,
+      specCol: new THREE.Color(0.98, 0.94, 1.0),
+      rimCol: new THREE.Color(0.92, 0.86, 1.0),
+      rimStr: 0.28,
+      rimStart: 0.58,
+      rimEnd: 0.84,
+    };
+  }
+  if (n.includes('Hair_Inner')) {
+    return {
+      kind: 'mtoon',
+      matType: 0,
+      shadowTint: new THREE.Color(0.54, 0.47, 0.73),
+      sssTint: new THREE.Color(0.55, 0.42, 0.80),
+      sssStr: 0.06,
+      celThresh: 0.08,
+      celSoft: 0.12,
+      specStr: 0.08,
+      specPow: 16.0,
+      specCol: new THREE.Color(0.88, 0.82, 1.0),
+      rimCol: new THREE.Color(0.75, 0.68, 0.96),
+      rimStr: 0.14,
+      rimStart: 0.64,
+      rimEnd: 0.88,
+    };
+  }
+  if (n.includes('Gold') || n.includes('Tentacle_Glow')) {
+    return {
+      kind: 'mtoon',
+      matType: 3, // Metallic gold: warm antique bronze shadow + sharp multi-lobe metallic glint!
+      shadowTint: new THREE.Color(0.58, 0.42, 0.25),
+      sssTint: new THREE.Color(0.95, 0.65, 0.20),
+      sssStr: 0.10,
+      celThresh: 0.02,
+      celSoft: 0.08,
+      specStr: 0.92,
+      specPow: 52.0,
+      specCol: new THREE.Color(1.0, 0.96, 0.72),
+      rimCol: new THREE.Color(1.0, 0.92, 0.58),
+      rimStr: 0.45,
+      rimStart: 0.48,
+      rimEnd: 0.78,
+    };
+  }
+  if (n.includes('Boot_Navy') || n.includes('Boot_Leather') || n.includes('Boot_Sole')) {
+    return {
+      kind: 'mtoon',
+      matType: 4, // Glossy gothic leather boots: crisp specular highlight + cool leather rim!
+      shadowTint: new THREE.Color(0.46, 0.44, 0.60),
+      sssTint: new THREE.Color(0.32, 0.28, 0.55),
+      sssStr: 0.05,
+      celThresh: 0.05,
+      celSoft: 0.10,
+      specStr: 0.55,
+      specPow: 34.0,
+      specCol: new THREE.Color(0.86, 0.84, 1.0),
+      rimCol: new THREE.Color(0.68, 0.64, 0.96),
+      rimStr: 0.34,
+      rimStart: 0.54,
+      rimEnd: 0.80,
+    };
+  }
+  if (n.includes('Ribbon') || n.includes('Bow')) {
+    return {
+      kind: 'mtoon',
+      matType: 5, // Silky satin bows & streamers
+      shadowTint: new THREE.Color(0.52, 0.46, 0.72),
+      sssTint: new THREE.Color(0.68, 0.54, 0.94),
+      sssStr: 0.08,
+      celThresh: 0.04,
+      celSoft: 0.11,
+      specStr: 0.30,
+      specPow: 20.0,
+      specCol: new THREE.Color(0.95, 0.90, 1.0),
+      rimCol: new THREE.Color(0.84, 0.78, 1.0),
+      rimStr: 0.28,
+      rimStart: 0.56,
+      rimEnd: 0.82,
+    };
+  }
+  if (n.includes('Bodice') || n.includes('Indigo') || n.includes('Galaxy') || n.includes('Boning')) {
+    return {
+      kind: 'mtoon',
+      matType: 6, // Gothic velvet / starry brocade: rich twilight shadow + broad velvet Fresnel sheen (zero plastic specular ball!)
+      shadowTint: new THREE.Color(0.50, 0.46, 0.66),
+      sssTint: new THREE.Color(0.45, 0.35, 0.78),
+      sssStr: 0.08,
+      celThresh: 0.04,
+      celSoft: 0.12,
+      specStr: 0.04,
+      specPow: 10.0,
+      specCol: new THREE.Color(0.82, 0.76, 1.0),
+      rimCol: new THREE.Color(0.72, 0.65, 0.98),
+      rimStr: 0.28,
+      rimStart: 0.52,
+      rimEnd: 0.80,
+    };
+  }
+  if (n.includes('Tights')) {
+    return {
+      kind: 'mtoon',
+      matType: 9, // Sheer silk diamond tights: warm translucent front shin glow + deep edge shadow!
+      shadowTint: new THREE.Color(0.58, 0.50, 0.64),
+      sssTint: new THREE.Color(0.85, 0.62, 0.66),
+      sssStr: 0.10,
+      celThresh: 0.04,
+      celSoft: 0.14,
+      specStr: 0.10,
+      specPow: 14.0,
+      specCol: new THREE.Color(0.96, 0.88, 0.92),
+      rimCol: new THREE.Color(0.82, 0.74, 0.90),
+      rimStr: 0.20,
+      rimStart: 0.62,
+      rimEnd: 0.88,
+    };
+  }
+  if (n.includes('Tentacle')) {
+    return {
+      kind: 'mtoon',
+      matType: 8, // Iridescent cosmic tentacles
+      shadowTint: new THREE.Color(0.50, 0.38, 0.76),
+      sssTint: new THREE.Color(0.82, 0.48, 1.0),
+      sssStr: 0.18,
+      celThresh: 0.04,
+      celSoft: 0.12,
+      specStr: 0.44,
+      specPow: 28.0,
+      specCol: new THREE.Color(0.98, 0.88, 1.0),
+      rimCol: new THREE.Color(0.95, 0.78, 1.0),
+      rimStr: 0.46,
+      rimStart: 0.48,
+      rimEnd: 0.78,
+    };
+  }
+  if (n.includes('Lace')) {
+    return {
+      kind: 'mtoon',
+      matType: 0,
+      shadowTint: new THREE.Color(0.62, 0.56, 0.78),
+      sssTint: new THREE.Color(0.76, 0.68, 0.95),
+      sssStr: 0.08,
+      celThresh: 0.04,
+      celSoft: 0.12,
+      specStr: 0.06,
+      specPow: 12.0,
+      specCol: new THREE.Color(0.96, 0.94, 1.0),
+      rimCol: new THREE.Color(0.88, 0.84, 1.0),
+      rimStr: 0.22,
+      rimStart: 0.58,
+      rimEnd: 0.86,
+      doubleSide: true,
+      alphaCutout: hasMap,
+    };
+  }
+  // Chiffon, Petticoat, Placket, Boot Heel, default
+  return {
+    kind: 'mtoon',
+    matType: 0,
+    shadowTint: new THREE.Color(0.66, 0.60, 0.82),
+    sssTint: new THREE.Color(0.84, 0.76, 0.98),
+    sssStr: 0.10,
+    celThresh: 0.04,
+    celSoft: 0.12,
+    specStr: 0.12,
+    specPow: 16.0,
+    specCol: new THREE.Color(0.98, 0.95, 1.0),
+    rimCol: new THREE.Color(0.94, 0.90, 1.0),
+    rimStr: 0.24,
+    rimStart: 0.58,
+    rimEnd: 0.84,
+    doubleSide: n.includes('Chiffon') || n.includes('Petticoat'),
+  };
+}
+
+function buildAnimeCelMaterial(origMat, meshName) {
+  const hasMap = Boolean(origMat.map);
+  const key = `${origMat.name}|${meshName === 'Head_Mesh' ? 'head' : 'std'}|${hasMap ? 'm' : 'c'}`;
+  if (celMatCache.has(key)) return celMatCache.get(key);
+
+  const prof = getAnimeMaterialProfile(origMat.name, meshName, hasMap);
+
+  // 1. Transparent glossy 3D Cornea highlight shell (if present)
+  if (prof.kind === 'cornea') {
+    const m = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.06,
+      metalness: 0.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      depthWrite: false,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    });
+    celMatCache.set(key, m);
+    return m;
+  }
+
+  // 2. Luminous Jewel Anime Eyes (bright crisp catchlights + subtle view-dependent sparkle!)
+  if (prof.kind === 'eye') {
+    const m = new THREE.MeshBasicMaterial({
+      map: origMat.map || null,
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    if (origMat.map) {
+      origMat.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    }
+    m.customProgramCacheKey = () => 'starry-eye-v2';
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vEyeViewNormal;\nvarying vec3 vEyeViewPos;'
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+        #include <project_vertex>
+        vEyeViewPos = -mvPosition.xyz;
+        #if defined( USE_SKINNING ) || defined( USE_ENVMAP )
+          vEyeViewNormal = normalize( transformedNormal );
+        #else
+          vEyeViewNormal = normalize( normalMatrix * normal );
+        #endif
+        `
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vEyeViewNormal;\nvarying vec3 vEyeViewPos;'
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `
+        // Subtle live anime corneal sheen glint that catches camera angle without muddying iris detail
+        vec3 eN = normalize( vEyeViewNormal );
+        vec3 eV = normalize( vEyeViewPos );
+        vec3 eH = normalize( eV + normalize( vec3( -0.35, 0.58, 0.74 ) ) );
+        float corneaGlint = pow( max( dot( eN, eH ), 0.0 ), 64.0 ) * 0.24;
+        gl_FragColor.rgb += vec3( 1.0, 0.98, 0.94 ) * corneaGlint;
+        #include <dithering_fragment>
+        `
+      );
+    };
+    celMatCache.set(key, m);
+    return m;
+  }
+
+  // 3. Full Commercial MToon / Genshin NPR Shader on MeshToonMaterial (preserves Skinning, MorphTargets & PCF Shadows!)
+  const isFaceDetail = prof.kind === 'face_detail';
+  const useAlphaCutout = Boolean(prof.alphaCutout || origMat.alphaTest > 0.05 || (origMat.transparent && origMat.map && origMat.name.includes('Lace')));
+  const m = new THREE.MeshToonMaterial({
+    color: hasMap ? new THREE.Color(0xffffff) : origMat.color.clone(),
+    map: origMat.map || null,
+    normalMap: origMat.normalMap || null,
+    bumpMap: origMat.bumpMap || null,
+    bumpScale: origMat.bumpScale || 0.002,
+    side: (prof.doubleSide || isFaceDetail || useAlphaCutout) ? THREE.DoubleSide : THREE.FrontSide,
+    alphaTest: useAlphaCutout ? 0.42 : 0.0,
+    transparent: Boolean(!useAlphaCutout && origMat.transparent && origMat.opacity < 0.98),
+    opacity: origMat.opacity !== undefined ? origMat.opacity : 1.0,
+    depthWrite: true,
+  });
+  if (origMat.map) {
+    origMat.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  if (isFaceDetail) {
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -2;
+  }
+
+  m.customProgramCacheKey = () => `starry-mtoon-v2-t${prof.matType}-${useAlphaCutout ? 'a' : 'o'}`;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uMatType = { value: prof.matType };
+    shader.uniforms.uShadowTint = { value: prof.shadowTint };
+    shader.uniforms.uSssTint = { value: prof.sssTint };
+    shader.uniforms.uSssStr = { value: prof.sssStr };
+    shader.uniforms.uCelThresh = { value: prof.celThresh };
+    shader.uniforms.uCelSoft = { value: prof.celSoft };
+    shader.uniforms.uSpecStr = { value: prof.specStr };
+    shader.uniforms.uSpecPow = { value: prof.specPow };
+    shader.uniforms.uSpecCol = { value: prof.specCol };
+    shader.uniforms.uRimCol = { value: prof.rimCol };
+    shader.uniforms.uRimStr = { value: prof.rimStr };
+    shader.uniforms.uRimStart = { value: prof.rimStart };
+    shader.uniforms.uRimEnd = { value: prof.rimEnd };
+    shader.uniforms.uBlushAmt = { value: prof.blushAmt || 0.0 };
+    shader.uniforms.uStageRimBoost = globalShaderUniforms.uStageRimBoost;
+    shader.uniforms.uStageShadowMul = globalShaderUniforms.uStageShadowMul;
+    shader.uniforms.uTime = globalShaderUniforms.uTime;
+
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <common>',
+      '#include <common>\nvarying vec3 vMToonLocalPos;\nvarying vec3 vMToonWorldPos;'
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n  vMToonLocalPos = position;'
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <worldpos_vertex>',
+      '#include <worldpos_vertex>\n  vMToonWorldPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>',
+      `
+      #include <common>
+      varying vec3 vMToonLocalPos;
+      varying vec3 vMToonWorldPos;
+      uniform float uMatType;
+      uniform vec3 uShadowTint;
+      uniform vec3 uSssTint;
+      uniform float uSssStr;
+      uniform float uCelThresh;
+      uniform float uCelSoft;
+      uniform float uSpecStr;
+      uniform float uSpecPow;
+      uniform vec3 uSpecCol;
+      uniform vec3 uRimCol;
+      uniform float uRimStr;
+      uniform float uRimStart;
+      uniform float uRimEnd;
+      uniform float uBlushAmt;
+      uniform float uStageRimBoost;
+      uniform float uStageShadowMul;
+      uniform float uTime;
+      `
+    );
+
+    // Replace Three.js default greyscale RE_Direct_Toon with MToon / Genshin directional cel + specular accumulation!
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_toon_pars_fragment>',
+      `
+      varying vec3 vViewPosition;
+      struct ToonMaterial {
+        vec3 diffuseColor;
+      };
+      void RE_Direct_Toon(
+        const in IncidentLight directLight,
+        const in vec3 geometryPosition,
+        const in vec3 geometryNormal,
+        const in vec3 geometryViewDir,
+        const in vec3 geometryClearcoatNormal,
+        const in ToonMaterial material,
+        inout ReflectedLight reflectedLight
+      ) {
+        vec3 N = normalize( geometryNormal );
+        vec3 L = normalize( directLight.direction );
+        vec3 V = normalize( geometryViewDir );
+        float lightEnergy = dot( directLight.color, vec3( 0.299, 0.587, 0.114 ) );
+        float ndl = dot( N, L );
+        // Soften face vertical normal gently so chin/cheek stays flattering under studio elevation
+        if ( uMatType > 0.5 && uMatType < 1.5 ) {
+          ndl = mix( ndl, dot( normalize( vec3( N.x, N.y * 0.45, N.z ) ), L ), 0.35 );
+        }
+        float celBand = smoothstep( uCelThresh - uCelSoft, uCelThresh + uCelSoft, ndl );
+        // KeyLight carries energy ~1.38 when unshadowed; backFill carries ~0.68
+        float contrib = celBand * clamp( lightEnergy / 1.15, 0.0, 1.0 );
+        reflectedLight.directDiffuse.r = max( reflectedLight.directDiffuse.r, contrib );
+
+        // Specular response (Gold metallic glint, Leather boot sheen, Satin/Velvet, Hair glint, Tentacles)
+        if ( uSpecStr > 0.001 && lightEnergy > 0.25 ) {
+          vec3 H = normalize( L + V );
+          float ndh = max( dot( N, H ), 0.0 );
+          float shadowGate = smoothstep( 0.20, 0.85, lightEnergy );
+          if ( uMatType > 2.5 && uMatType < 3.5 ) {
+            // Gold double-lobe anime metallic glint
+            float glintSharp = smoothstep( 0.65, 0.88, pow( ndh, uSpecPow ) );
+            float glintBroad = pow( ndh, 10.0 ) * 0.32;
+            reflectedLight.directSpecular += uSpecCol * ( glintSharp * 0.72 + glintBroad ) * uSpecStr * shadowGate;
+          } else if ( uMatType > 3.5 && uMatType < 4.5 ) {
+            // Glossy crafted leather boot highlight (crisp stepped anime specular!)
+            float leatherSpec = smoothstep( 0.36, 0.72, pow( ndh, uSpecPow ) ) * 0.65 + pow( ndh, 12.0 ) * 0.18;
+            reflectedLight.directSpecular += uSpecCol * leatherSpec * uSpecStr * shadowGate;
+          } else if ( uMatType > 4.5 && uMatType < 5.5 ) {
+            // Satin sheen on bows & ribbons
+            float satinSpec = pow( ndh, uSpecPow ) * 0.55;
+            reflectedLight.directSpecular += uSpecCol * satinSpec * uSpecStr * shadowGate;
+          } else if ( uMatType > 7.5 && uMatType < 8.5 ) {
+            // Iridescent cosmic tentacle wet-gloss highlight
+            float tentSpec = smoothstep( 0.30, 0.72, pow( ndh, uSpecPow ) ) * 0.72;
+            reflectedLight.directSpecular += uSpecCol * tentSpec * uSpecStr * shadowGate;
+          } else {
+            float softSpec = pow( ndh, uSpecPow ) * 0.38;
+            reflectedLight.directSpecular += uSpecCol * softSpec * uSpecStr * shadowGate;
+          }
+        }
+      }
+      void RE_IndirectDiffuse_Toon(
+        const in vec3 irradiance,
+        const in vec3 geometryPosition,
+        const in vec3 geometryNormal,
+        const in vec3 geometryViewDir,
+        const in vec3 geometryClearcoatNormal,
+        const in ToonMaterial material,
+        inout ReflectedLight reflectedLight
+      ) {
+        reflectedLight.indirectDiffuse += irradiance;
+      }
+      #define RE_Direct RE_Direct_Toon
+      #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
+      `
+    );
+
+    // Final MToon / Genshin Composition: Hue-Shifted Shadow + SSS Penumbra + Hair Angel Ring + Velvet/Tights + Rim!
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
+      `
+      float litFac = clamp( reflectedLight.directDiffuse.r, 0.0, 1.0 );
+      vec3 N_v = normalize( geometryNormal );
+      vec3 V_v = normalize( geometryViewDir );
+      float ndv = clamp( dot( N_v, V_v ), 0.0, 1.0 );
+
+      vec3 albedo = diffuseColor.rgb;
+
+      // Face skin: subtle warm anime cheek blush (auto-attenuated when painted skin_shade_tex is active)
+      if ( uMatType > 0.5 && uMatType < 1.5 && uBlushAmt > 0.001 ) {
+        float bdx = ( abs( vMToonLocalPos.x ) - 0.046 ) / 0.025;
+        float bdy = ( vMToonLocalPos.y - 1.384 ) / 0.015;
+        float blush = clamp( 1.0 - ( bdx * bdx + bdy * bdy ), 0.0, 1.0 );
+        blush = blush * blush * smoothstep( 0.045, 0.072, vMToonLocalPos.z );
+        albedo = mix( albedo, vec3( 0.98, 0.42, 0.42 ), blush * uBlushAmt );
+      }
+
+      // Sheer diamond tights: subtle warm front-facing shin translucency lift
+      if ( uMatType > 8.5 && uMatType < 9.5 ) {
+        float sheerLift = pow( ndv, 2.2 ) * 0.16;
+        albedo = mix( albedo, albedo * vec3( 1.18, 1.06, 1.04 ) + vec3( 0.05, 0.03, 0.03 ), sheerLift );
+      }
+
+      // Hue-shifted shadow color (warm peach for skin, cool periwinkle for hair, twilight violet for dress!)
+      vec3 shadowCol = albedo * ( uShadowTint * uStageShadowMul );
+      vec3 baseCel = mix( shadowCol, albedo, litFac );
+
+      // Genshin-inspired SSS Penumbra warm glow right along cel terminator boundary!
+      float penumbra = 4.0 * litFac * ( 1.0 - litFac );
+      baseCel += albedo * uSssTint * penumbra * uSssStr;
+
+      // Hair view-dependent & UV-locked anisotropic Angel-Ring specular sheen band!
+      if ( uMatType > 1.5 && uMatType < 2.5 ) {
+        float viewTilt = clamp( V_v.y * 0.028, -0.020, 0.020 );
+        float xCoord = vMToonLocalPos.x;
+        float strandWave = 0.0075 * sin( xCoord * 105.0 ) + 0.0038 * cos( xCoord * 215.0 + 0.9 );
+        float yHalo = 1.512 - 1.52 * xCoord * xCoord + strandWave + viewTilt;
+        float distBand = abs( vMToonLocalPos.y - yHalo );
+        float mainBand = 1.0 - smoothstep( 0.0040, 0.0135, distBand );
+        float subBand = ( 1.0 - smoothstep( 0.0028, 0.0085, abs( vMToonLocalPos.y - ( yHalo - 0.021 ) ) ) ) * 0.42;
+        float darkUnder = ( 1.0 - smoothstep( 0.005, 0.016, abs( vMToonLocalPos.y - ( yHalo - 0.011 ) ) ) ) * 0.14;
+        float frontGate = smoothstep( -0.05, 0.055, vMToonLocalPos.z );
+        float uvSheen = 0.0;
+        #ifdef USE_MAP
+          // Subtle UV-locked silky streak highlight (v=0 root -> v=1 tip) preserving painted fiber texture!
+          float uvWave = 0.028 * sin( vMapUv.x * 18.85 + xCoord * 42.0 );
+          float uvTarget = 0.28 + uvWave - clamp( V_v.y * 0.06, -0.04, 0.04 );
+          uvSheen = ( 1.0 - smoothstep( 0.016, 0.058, abs( vMapUv.y - uvTarget ) ) ) * 0.18;
+        #endif
+        baseCel *= ( 1.0 - darkUnder * frontGate * litFac * vec3( 0.35, 0.42, 0.12 ) );
+        float hairSheen = clamp( ( mainBand + subBand ) * frontGate + uvSheen, 0.0, 1.0 ) * mix( 0.42, 1.0, litFac );
+        baseCel = mix( baseCel, vec3( 1.0, 0.97, 1.0 ), hairSheen * 0.30 );
+      }
+
+      // Gothic Velvet grazing sheen on bodice & galaxy skirt
+      if ( uMatType > 5.5 && uMatType < 6.5 ) {
+        float velvetSheen = pow( 1.0 - ndv, 2.4 ) * 0.14 * mix( 0.4, 1.0, litFac );
+        baseCel += vec3( 0.42, 0.34, 0.72 ) * velvetSheen;
+      }
+
+      // Satin soft grazing sheen on bows & ribbons
+      if ( uMatType > 4.5 && uMatType < 5.5 ) {
+        float satinGraz = pow( 1.0 - ndv, 2.2 ) * 0.12 * mix( 0.5, 1.0, litFac );
+        baseCel += vec3( 0.78, 0.70, 1.0 ) * satinGraz;
+      }
+
+      // Cosmic tentacle subtle living starry shimmer in Starry Theater
+      if ( uMatType > 7.5 && uMatType < 8.5 ) {
+        float pulse = 0.5 + 0.5 * sin( vMToonWorldPos.y * 14.0 - uTime * 2.4 + vMToonWorldPos.x * 8.0 );
+        baseCel += vec3( 0.34, 0.18, 0.65 ) * pulse * 0.08 * uStageRimBoost;
+      }
+
+      // Crisp View-Dependent Anime Fresnel Rim Light (modulated by light side & stage drama!)
+      float rimMask = smoothstep( uRimStart, uRimEnd, 1.0 - ndv );
+      float rimGate = mix( 0.32, 1.0, litFac );
+      vec3 rimContrib = uRimCol * rimMask * rimGate * uRimStr * uStageRimBoost;
+
+      vec3 outgoingLight = baseCel + reflectedLight.directSpecular + rimContrib + totalEmissiveRadiance;
+      `
+    );
+  };
+
+  celMatCache.set(key, m);
+  return m;
+}
+
+// --- Character State & Rig Registry ---
+const state = {
+  renderMode: 'cel',
+  stage: 'studio',
+  pose: 'idle',
+  expr: 'smile',
+  outlineOn: true,
+  outlineScale: 1.0,
+  tentaclesOn: false,
+  showBones: false,
+  mouseTrack: true,
+  autoBlink: true,
+  orbitAuto: false,
+  yawSlider: 0,
+  pitchSlider: 0,
+  rollSlider: 0,
+  physScale: 1.0,
+};
+
+let charRoot = null;
+let skelHelper = null;
+const bones = {};
+const restQuats = {};
+const restWorldQuats = {};
+const allCharacterMeshes = [];
+const outlineMeshes = [];
+const tentacleMeshes = [];
+const morphMeshes = [];
+
+const NO_OUTLINE_PREFIX = [
+  'Eye_', 'Eyelash_', 'Eyelid_', 'Eyebrow_', 'Mouth_', 'Nose_',
+  'CorsetEyelet_', 'BootEyelet_', 'Choker_Clasp', 'Choker_Gem',
+];
+function shouldHaveOutline(mesh) {
+  const name = mesh.name || '';
+  if (NO_OUTLINE_PREFIX.some((p) => name.startsWith(p))) return false;
+  const matName = mesh.material?.name || '';
+  if (matName.includes('Cornea') || matName.includes('Mouth_Interior')) return false;
+  // Skip alpha-cutout thin lace cards from heavy hull outlines so lace scallops stay razor-crisp!
+  if (matName.includes('Lace') && mesh.material?.map) return false;
+  return true;
+}
+
+// Convert intuitive Three.js WORLD-space delta Euler (rx=pitch, ry=yaw, rz=roll) into bone's rest-local quaternion!
+// Three.js glTF (+Y up, +Z front, +X char's left):
+//   -rx swings hanging arm FORWARD (+Z); +rx pitches head DOWN
+//   +ry turns char LEFT (+X) / swings right arm FORWARD (+Z); -ry swings left arm FORWARD (+Z)
+//   -rz lifts RIGHT arm (-X) OUTWARD & UP; +rz lifts LEFT arm (+X) OUTWARD & UP
+const _tmpEul = new THREE.Euler();
+const _tmpQ = new THREE.Quaternion();
+const _tmpQInv = new THREE.Quaternion();
+const _tmpOut = new THREE.Quaternion();
+
+function setBoneWorldDelta(bname, rxDeg, ryDeg, rzDeg, lerpAlpha = 0.14) {
+  const b = bones[bname];
+  if (!b) return;
+  const qRest = restQuats[bname];
+  const qWorld = restWorldQuats[bname];
+  _tmpEul.set(
+    THREE.MathUtils.degToRad(rxDeg),
+    THREE.MathUtils.degToRad(ryDeg),
+    THREE.MathUtils.degToRad(rzDeg),
+    'YXZ'
+  );
+  _tmpQ.setFromEuler(_tmpEul);
+  _tmpQInv.copy(qWorld).invert();
+  _tmpOut.copy(_tmpQInv).multiply(_tmpQ).multiply(qWorld);
+  _tmpOut.premultiply(qRest);
+  b.quaternion.slerp(_tmpOut, lerpAlpha);
+}
+
+// --- Load Blender 5.3 Multi-Part Rigged GLB ---
+const loader = new GLTFLoader();
+loader.load(
+  './assets/3d/starry_blender_rigged.glb',
+  (gltf) => {
+    charRoot = gltf.scene;
+    scene.add(charRoot);
+    charRoot.updateMatrixWorld(true);
+
+    let totalTris = 0;
+    let boneCount = 0;
+    const allMorphNames = new Set();
+
+    // Collect bones & rest transforms
+    charRoot.traverse((obj) => {
+      if (obj.isBone) {
+        bones[obj.name] = obj;
+        restQuats[obj.name] = obj.quaternion.clone();
+        const wq = new THREE.Quaternion();
+        obj.getWorldQuaternion(wq);
+        restWorldQuats[obj.name] = wq;
+        boneCount++;
+      }
+    });
+
+    const meshesFound = [];
+    charRoot.traverse((obj) => {
+      if (obj.isMesh) meshesFound.push(obj);
+    });
+
+    for (const mesh of meshesFound) {
+      const isFaceFeat = NO_OUTLINE_PREFIX.some((p) => mesh.name.startsWith(p));
+      const origMat = mesh.material;
+      const isCornea = (origMat?.name || '').includes('Cornea');
+
+      mesh.castShadow = !isFaceFeat && !isCornea;
+      mesh.receiveShadow = mesh.name !== 'Head_Mesh' && !isFaceFeat && !isCornea;
+
+      if (isFaceFeat && origMat) origMat.side = THREE.DoubleSide;
+      if (origMat && origMat.map && origMat.name.includes('Lace')) {
+        origMat.alphaTest = 0.42;
+        origMat.side = THREE.DoubleSide;
+      }
+
+      const celMat = buildAnimeCelMaterial(origMat, mesh.name);
+      mesh.userData.origMat = origMat;
+      mesh.userData.celMat = celMat;
+      mesh.userData.isCornea = isCornea;
+      mesh.material = celMat;
+      mesh.frustumCulled = false;
+
+      if (mesh.geometry.index) totalTris += mesh.geometry.index.count / 3;
+      else if (mesh.geometry.attributes.position) totalTris += mesh.geometry.attributes.position.count / 3;
+
+      if (mesh.morphTargetDictionary && Object.keys(mesh.morphTargetDictionary).length > 0) {
+        morphMeshes.push(mesh);
+        for (const k of Object.keys(mesh.morphTargetDictionary)) allMorphNames.add(k);
+      }
+
+      const isTent = mesh.name.startsWith('Tentacle_');
+      if (isTent) {
+        tentacleMeshes.push(mesh);
+        mesh.visible = state.tentaclesOn;
+      }
+      allCharacterMeshes.push(mesh);
+
+      // Attach smooth-normal per-part calibrated distance-adaptive inverted-hull outline!
+      if (shouldHaveOutline(mesh)) {
+        computeSmoothOutlineNormals(mesh.geometry, mesh.name === 'Head_Mesh');
+        const profileKey = getOutlineProfileKey(mesh.name);
+        const olMat = getOutlineMaterial(profileKey);
+        let ol;
+        if (mesh.isSkinnedMesh) {
+          ol = new THREE.SkinnedMesh(mesh.geometry, olMat);
+          ol.bind(mesh.skeleton, mesh.bindMatrix);
+        } else {
+          ol = new THREE.Mesh(mesh.geometry, olMat);
+        }
+        ol.name = mesh.name + '_Outline';
+        ol.position.copy(mesh.position);
+        ol.quaternion.copy(mesh.quaternion);
+        ol.scale.copy(mesh.scale);
+        if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+          ol.morphTargetDictionary = mesh.morphTargetDictionary;
+          ol.morphTargetInfluences = mesh.morphTargetInfluences;
+        }
+        ol.frustumCulled = false;
+        ol.castShadow = false;
+        ol.receiveShadow = false;
+        ol.visible = state.outlineOn && (!isTent || state.tentaclesOn);
+        ol.userData.isTentacle = isTent;
+        mesh.parent.add(ol);
+        outlineMeshes.push(ol);
+      }
+    }
+
+    skelHelper = new THREE.SkeletonHelper(charRoot);
+    skelHelper.visible = false;
+    scene.add(skelHelper);
+
+    const morphCount = allMorphNames.size || 4;
+    document.getElementById('st-parts').textContent = String(allCharacterMeshes.length);
+    document.getElementById('st-tris').textContent = (totalTris / 1000).toFixed(1) + 'K';
+    document.getElementById('st-bones').textContent = `${boneCount} / ${morphCount}`;
+    document.getElementById('brand-badge').textContent = `MToon NPR · ${boneCount} 骨 · ${morphCount} 形态键`;
+    document.getElementById('loading').classList.add('hidden');
+  },
+  undefined,
+  (err) => {
+    document.getElementById('loading').innerHTML = `<div style="color:#c53030;font-weight:700;">模型加载失败: ${err}</div>`;
+  }
+);
+
+// --- Unified Lighting, Stage & Tone-Mapping Calibration (Zero PBR Blow-Out, Rich Starry Night Face!) ---
+function syncLightingAndToneMapping() {
+  const isPbr = state.renderMode === 'pbr';
+  const isStudio = state.stage === 'studio';
+
+  if (isPbr) {
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = isStudio ? 0.82 : 0.86;
+    scene.environment = studioEnvTex;
+    scene.environmentIntensity = isStudio ? 0.38 : 0.32;
+    keyLight.intensity = isStudio ? 1.02 : 1.08;
+    backFill.intensity = isStudio ? 0.40 : 0.54;
+    hemiLight.intensity = isStudio ? 0.24 : 0.18;
+  } else {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    scene.environment = null;
+    if (isStudio) {
+      keyLight.intensity = 1.38;
+      backFill.intensity = 0.68;
+      hemiLight.intensity = 0.58;
+    } else {
+      // Gently balanced Starry Night key light (~10% trimmed) so face blush & Happy ^ ^ never over-brighten!
+      keyLight.intensity = 1.24;
+      backFill.intensity = 0.78;
+      hemiLight.intensity = 0.38;
+    }
+  }
+}
+
+// --- UI & Render Mode Handlers ---
+function applyRenderMode() {
+  for (const m of allCharacterMeshes) {
+    if (state.renderMode === 'cel') {
+      m.material = m.userData.celMat;
+    } else if (state.renderMode === 'clay') {
+      m.material = m.userData.isCornea ? m.userData.celMat : clayMat;
+    } else if (state.renderMode === 'pbr') {
+      m.material = m.userData.origMat;
+    } else if (state.renderMode === 'wire') {
+      m.material = wireMat;
+    }
+  }
+  const showOl = state.outlineOn && (state.renderMode === 'cel' || state.renderMode === 'clay');
+  for (const ol of outlineMeshes) {
+    ol.visible = showOl && (!ol.userData.isTentacle || state.tentaclesOn);
+  }
+  globalShaderUniforms.uOutlineClayMode.value = state.renderMode === 'clay' ? 1.0 : 0.0;
+  syncLightingAndToneMapping();
+}
+
+function applyStage() {
+  if (state.stage === 'studio') {
+    scene.background = new THREE.Color('#f7f5fc');
+    skyUniforms.uTopColor.value.set('#faf8fe');
+    skyUniforms.uMidColor.value.set('#f4f1fa');
+    skyUniforms.uBotColor.value.set('#e9e3f5');
+    studioFloorGroup.visible = true;
+    starryGroup.visible = false;
+    globalShaderUniforms.uStageRimBoost.value = 1.0;
+    globalShaderUniforms.uStageShadowMul.value = 1.0;
+  } else {
+    scene.background = new THREE.Color('#0f0a22');
+    skyUniforms.uTopColor.value.set('#0a0618');
+    skyUniforms.uMidColor.value.set('#1a1238');
+    skyUniforms.uBotColor.value.set('#2c1d58');
+    studioFloorGroup.visible = false;
+    starryGroup.visible = true;
+    globalShaderUniforms.uStageRimBoost.value = 1.48;
+    globalShaderUniforms.uStageShadowMul.value = 0.88;
+  }
+  syncLightingAndToneMapping();
+}
+
+function applyTentacles() {
+  for (const m of tentacleMeshes) m.visible = state.tentaclesOn;
+  applyRenderMode();
+}
+
+document.querySelectorAll('#render-modes .btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#render-modes .btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.renderMode = btn.dataset.mode;
+    applyRenderMode();
+  });
+});
+
+document.getElementById('btn-outline').addEventListener('click', (e) => {
+  state.outlineOn = !state.outlineOn;
+  e.currentTarget.classList.toggle('active', state.outlineOn);
+  applyRenderMode();
+});
+document.getElementById('btn-tentacles').addEventListener('click', (e) => {
+  state.tentaclesOn = !state.tentaclesOn;
+  e.currentTarget.classList.toggle('active', state.tentaclesOn);
+  applyTentacles();
+});
+document.getElementById('btn-refpip').addEventListener('click', (e) => {
+  const pip = document.getElementById('ref-pip');
+  const show = !pip.classList.contains('show');
+  pip.classList.toggle('show', show);
+  e.currentTarget.classList.toggle('active', show);
+});
+document.querySelectorAll('#ref-tabs .ref-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#ref-tabs .ref-tab').forEach((t) => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('ref-pip-img').src = tab.dataset.src;
+  });
+});
+document.getElementById('btn-bones').addEventListener('click', (e) => {
+  state.showBones = !state.showBones;
+  e.currentTarget.classList.toggle('active', state.showBones);
+  if (skelHelper) skelHelper.visible = state.showBones;
+});
+
+document.querySelectorAll('#stage-btns .btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#stage-btns .btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.stage = btn.dataset.stage;
+    applyStage();
+  });
+});
+
+document.querySelectorAll('#pose-btns .btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#pose-btns .btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.pose = btn.dataset.pose;
+  });
+});
+
+document.querySelectorAll('#expr-btns .btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#expr-btns .btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.expr = btn.dataset.expr;
+  });
+});
+
+// Camera Presets
+let camGoalPos = null, camGoalTarget = null;
+const CAM_PRESETS = {
+  full:     { pos: [0.0, 0.90, 3.05],  target: [0.0, 0.84, 0.0] },
+  threeq:   { pos: [-1.18, 0.96, 2.75], target: [0.0, 0.84, 0.0] },
+  portrait: { pos: [-0.26, 1.44, 0.90], target: [0.0, 1.40, 0.02] },
+  profile:  { pos: [-2.85, 0.94, 0.0],  target: [0.0, 0.86, 0.0] },
+  back:     { pos: [0.0, 0.94, -2.95],  target: [0.0, 0.85, 0.0] },
+};
+document.querySelectorAll('#cam-btns .btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#cam-btns .btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const c = btn.dataset.cam;
+    state.orbitAuto = (c === 'orbit');
+    if (CAM_PRESETS[c]) {
+      camGoalPos = new THREE.Vector3(...CAM_PRESETS[c].pos);
+      camGoalTarget = new THREE.Vector3(...CAM_PRESETS[c].target);
+    }
+  });
+});
+controls.addEventListener('start', () => { camGoalPos = null; camGoalTarget = null; });
+
+// Sliders & Checkboxes
+document.getElementById('chk-mouse').addEventListener('change', (e) => (state.mouseTrack = e.target.checked));
+document.getElementById('chk-blink').addEventListener('change', (e) => (state.autoBlink = e.target.checked));
+const bindSlider = (id, vid, unit, cb) => {
+  const el = document.getElementById(id), vel = document.getElementById(vid);
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value);
+    vel.textContent = unit === '°' ? `${v.toFixed(0)}°` : v.toFixed(2);
+    cb(v);
+  });
+};
+bindSlider('sl-yaw', 'v-yaw', '°', (v) => (state.yawSlider = v));
+bindSlider('sl-pitch', 'v-pitch', '°', (v) => (state.pitchSlider = v));
+bindSlider('sl-roll', 'v-roll', '°', (v) => (state.rollSlider = v));
+bindSlider('sl-outline', 'v-outline', '', (v) => {
+  state.outlineScale = v;
+  globalShaderUniforms.uOutlineScale.value = v;
+});
+bindSlider('sl-phys', 'v-phys', '', (v) => (state.physScale = v));
+
+// Pointer tracking
+let mouseX = 0, mouseY = 0;
+window.addEventListener('pointermove', (e) => {
+  mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+  mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+});
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- Main 60 FPS Animation Loop (performance.now(), zero deprecated Clock!) ---
+let prevTimeMs = performance.now();
+let elapsedSec = 0;
+let frames = 0, fpsAcc = 0, blinkTimer = 2.4, blinkDur = 0;
+
+function applyMorphs(t, dt) {
+  let blinkL = 0, blinkR = 0, happy = 0, openM = 0, softSmile = 0;
+  if (state.autoBlink && state.expr === 'smile') {
+    blinkTimer -= dt;
+    if (blinkTimer <= 0) {
+      blinkDur = 0.16;
+      blinkTimer = 2.6 + Math.random() * 2.4;
+    }
+    if (blinkDur > 0) {
+      blinkDur = Math.max(0, blinkDur - dt);
+      const u = 1.0 - blinkDur / 0.16;
+      const b = Math.sin(u * Math.PI);
+      blinkL = b;
+      blinkR = b;
+    }
+  }
+  if (state.expr === 'smile') {
+    softSmile = 0.55;
+  } else if (state.expr === 'happy') {
+    happy = 1.0;
+  } else if (state.expr === 'wink') {
+    blinkR = 1.0;
+    openM = 0.22;
+    softSmile = 0.65;
+  } else if (state.expr === 'open') {
+    openM = 0.82 + 0.12 * Math.sin(t * 4.8);
+  }
+
+  for (const m of morphMeshes) {
+    const dict = m.morphTargetDictionary;
+    const inf = m.morphTargetInfluences;
+    if (dict['Blink_L'] !== undefined)    inf[dict['Blink_L']]    += (blinkL    - inf[dict['Blink_L']])    * 0.35;
+    if (dict['Blink_R'] !== undefined)    inf[dict['Blink_R']]    += (blinkR    - inf[dict['Blink_R']])    * 0.35;
+    if (dict['Happy'] !== undefined)      inf[dict['Happy']]      += (happy     - inf[dict['Happy']])      * 0.25;
+    if (dict['Mouth_Open'] !== undefined) inf[dict['Mouth_Open']] += (openM     - inf[dict['Mouth_Open']]) * 0.28;
+    if (dict['SoftSmile'] !== undefined)  inf[dict['SoftSmile']]  += (softSmile - inf[dict['SoftSmile']])  * 0.25;
+  }
+}
+
+function animate(nowMs) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(Math.max((nowMs - prevTimeMs) * 0.001, 0.001), 0.05);
+  prevTimeMs = nowMs;
+  elapsedSec += dt;
+  const t = elapsedSec;
+  globalShaderUniforms.uTime.value = t;
+
+  frames++; fpsAcc += dt;
+  if (fpsAcc >= 0.5) {
+    document.getElementById('fps-pill').textContent = `${Math.round(frames / fpsAcc)} FPS`;
+    frames = 0; fpsAcc = 0;
+  }
+
+  if (camGoalPos && camGoalTarget) {
+    camera.position.lerp(camGoalPos, 0.10);
+    controls.target.lerp(camGoalTarget, 0.10);
+    if (camera.position.distanceTo(camGoalPos) < 0.008) { camGoalPos = null; camGoalTarget = null; }
+  } else if (state.orbitAuto) {
+    const r = Math.hypot(camera.position.x, camera.position.z);
+    const a = Math.atan2(camera.position.x, camera.position.z) + dt * 0.52;
+    camera.position.x = Math.sin(a) * r;
+    camera.position.z = Math.cos(a) * r;
+  }
+  controls.update();
+
+  if (starryGroup.visible) {
+    starNear.rotation.y = t * 0.09;
+    starFar.rotation.y = -t * 0.04;
+    starNear.position.y = Math.sin(t * 0.8) * 0.035;
+    floorRing.rotation.z = -t * 0.22;
+  }
+
+  if (charRoot && bones['Hips']) {
+    const breath = state.autoBlink ? Math.sin(t * 2.1) : 0;
+    const sway = state.autoBlink ? Math.sin(t * 1.12) : 0;
+    const phys = state.physScale;
+
+    const trackYaw = (state.mouseTrack ? mouseX * 18 : 0) + state.yawSlider;
+    const trackPitch = (state.mouseTrack ? mouseY * 10 : 0) + state.pitchSlider;
+    const trackRoll = state.rollSlider;
+
+    const poseMap = {
+      Hips: [0, 0, 0], Spine: [0, 0, 0], Chest: [0, 0, 0], Neck: [0, 0, 0], Head: [0, 0, 0],
+      Shoulder_L: [0, 0, 0], UpperArm_L: [0, 0, 0], LowerArm_L: [0, 0, 0], Hand_L: [0, 0, 0],
+      Shoulder_R: [0, 0, 0], UpperArm_R: [0, 0, 0], LowerArm_R: [0, 0, 0], Hand_R: [0, 0, 0],
+      Fingers_L: [0, 0, 0], Fingers_R: [0, 0, 0], Thumb_L: [0, 0, 0], Thumb_R: [0, 0, 0],
+      UpperLeg_L: [0, 0, 0], LowerLeg_L: [0, 0, 0], Foot_L: [0, 0, 0],
+      UpperLeg_R: [0, 0, 0], LowerLeg_R: [0, 0, 0], Foot_R: [0, 0, 0],
+    };
+
+    if (state.pose === 'idle') {
+      // Natural poised figure stance — grounded boots, delicate finger curl, zero skirt clipping!
+      poseMap.Hips = [0, -6 + sway * 2.2, 0];
+      poseMap.Spine = [breath * 1.2, 3, sway * 1.0];
+      poseMap.Chest = [-breath * 1.6, 3, -sway * 0.8];
+      poseMap.Shoulder_L = [0, 0, 2];
+      poseMap.UpperArm_L = [-6, -4, 5 + breath * 1.0];
+      poseMap.LowerArm_L = [-10, -8, -6];
+      poseMap.Hand_L = [-4, 0, -4];
+      poseMap.Fingers_L = [0, 0, -18];
+      poseMap.Thumb_L = [-6, -8, -8];
+      poseMap.Shoulder_R = [0, 0, -2];
+      poseMap.UpperArm_R = [-6, 4, -5 - breath * 1.0];
+      poseMap.LowerArm_R = [-10, 8, 6];
+      poseMap.Hand_R = [-4, 0, 4];
+      poseMap.Fingers_R = [0, 0, 18];
+      poseMap.Thumb_R = [-6, 8, 8];
+      poseMap.UpperLeg_R = [-3, -3, 2];
+      poseMap.LowerLeg_R = [4, 0, 0];
+      poseMap.Foot_R = [-1, 0, -2];
+    } else if (state.pose === 'wave') {
+      // Geometrically calibrated Cute Idol Wave: right arm raised CLEANLY IN FRONT beside cheek/shoulder!
+      const waveOsc = Math.sin(t * 4.0) * 12;
+      poseMap.Hips = [0, -8, 0];
+      poseMap.Spine = [-2, 5, -3];
+      poseMap.Chest = [-2 + breath * 1.4, 5, -3];
+      poseMap.Neck = [2, 3, 3];
+      poseMap.Head = [3, 5, 7];
+      // Right arm (-X): elbow forward-outward (+Z), forearm raised waving beside head with palm open toward viewer!
+      poseMap.Shoulder_R = [0, 6, -13];
+      poseMap.UpperArm_R = [-32, 24, -52];
+      poseMap.LowerArm_R = [-12, 34, -74 + waveOsc];
+      poseMap.Hand_R = [-2, 18, -8 + waveOsc * 0.35];
+      poseMap.Fingers_R = [0, 0, 6]; // Softly open waving hand
+      poseMap.Thumb_R = [-4, 6, 4];
+      // Left arm (+X): gracefully curved forward outside flared starry skirt!
+      poseMap.Shoulder_L = [0, -4, 4];
+      poseMap.UpperArm_L = [-10, -8, 6];
+      poseMap.LowerArm_L = [-18, -14, -8];
+      poseMap.Hand_L = [-4, 0, -6];
+      poseMap.Fingers_L = [0, 0, -22];
+      poseMap.Thumb_L = [-6, -8, -10];
+      // Grounded contrapposto legs (flat boots!)
+      poseMap.UpperLeg_R = [-4, -4, 2];
+      poseMap.LowerLeg_R = [5, 0, 0];
+      poseMap.Foot_R = [-1, 0, -2];
+      poseMap.UpperLeg_L = [2, 2, -1];
+      poseMap.LowerLeg_L = [-2, 0, 0];
+      poseMap.Foot_L = [0, 0, 1];
+    } else if (state.pose === 'turn') {
+      // Graceful Over-the-Shoulder Ballerina Turn (@akakuma0219 homage — both arms openly swept outward, zero face occlusion!)
+      poseMap.Hips = [0, 26 + sway * 3.5, 0];
+      poseMap.Spine = [-2, 9, 3];
+      poseMap.Chest = [-2 + breath * 1.5, 10, 3];
+      poseMap.Neck = [2, -14, -2];
+      poseMap.Head = [3, -27, -5];
+      poseMap.Shoulder_L = [0, -6, 12];
+      poseMap.UpperArm_L = [-10, -24, 52 + sway * 3.5];
+      poseMap.LowerArm_L = [-8, -14, 16];
+      poseMap.Hand_L = [-5, -4, 8];
+      poseMap.Fingers_L = [0, 0, -16];
+      poseMap.Shoulder_R = [0, -6, -12];
+      poseMap.UpperArm_R = [-8, -18, -50 - sway * 3.5];
+      poseMap.LowerArm_R = [-10, -8, -16];
+      poseMap.Hand_R = [-4, 4, -8];
+      poseMap.Fingers_R = [0, 0, 16];
+      poseMap.UpperLeg_L = [-4, -3, -2];
+      poseMap.LowerLeg_L = [5, 0, 0];
+      poseMap.Foot_L = [-1, 0, 2];
+      poseMap.UpperLeg_R = [3, 4, 1];
+      poseMap.LowerLeg_R = [-3, 0, 0];
+      poseMap.Foot_R = [0, 0, -1];
+    }
+
+    // Blend Head/Neck tracking cleanly on top of base pose
+    if (state.pose !== 'apose') {
+      poseMap.Neck[0] += trackPitch * 0.35;
+      poseMap.Neck[1] += trackYaw * 0.38;
+      poseMap.Neck[2] += trackRoll * 0.35;
+      poseMap.Head[0] += trackPitch * 0.65;
+      poseMap.Head[1] += trackYaw * 0.62;
+      poseMap.Head[2] += trackRoll * 0.65;
+    } else {
+      poseMap.Head[0] = state.pitchSlider;
+      poseMap.Head[1] = state.yawSlider;
+      poseMap.Head[2] = state.rollSlider;
+    }
+
+    for (const [bname, [rx, ry, rz]] of Object.entries(poseMap)) {
+      setBoneWorldDelta(bname, rx, ry, rz, 0.14);
+    }
+
+    // Smooth Secondary Physics: Twin-Tails, Back Hair, 4-Quadrant Starry Skirt & Cosmic Tentacles
+    const hWave1 = Math.sin(t * 2.2) * 4.5 * phys;
+    const hWave2 = Math.sin(t * 2.2 - 0.9) * 6.8 * phys;
+    const turnBias = state.pose === 'turn' ? 12 : 0;
+    setBoneWorldDelta('Hair_TwinTail_L1', 3 + hWave1 * 0.45, -turnBias * 0.45, 3 + hWave1, 0.12);
+    setBoneWorldDelta('Hair_TwinTail_L2', 4 + hWave2 * 0.55, -turnBias * 0.65, 5 + hWave2, 0.10);
+    setBoneWorldDelta('Hair_TwinTail_R1', 3 - hWave1 * 0.45, -turnBias * 0.40, -3 - hWave1, 0.12);
+    setBoneWorldDelta('Hair_TwinTail_R2', 4 - hWave2 * 0.55, -turnBias * 0.60, -5 - hWave2, 0.10);
+    setBoneWorldDelta('Hair_Back_1', 3 + Math.cos(t * 1.9) * 3.0 * phys, -turnBias * 0.45, sway * 2.6 * phys, 0.12);
+    setBoneWorldDelta('Hair_Back_2', 4 + Math.cos(t * 1.9 - 0.8) * 4.5 * phys, -turnBias * 0.65, sway * 3.5 * phys, 0.10);
+
+    const skSway = Math.sin(t * 1.65) * 3.4 * phys;
+    setBoneWorldDelta('Skirt_Front', -2 + skSway * 0.65, 0, 0, 0.12);
+    setBoneWorldDelta('Skirt_Back',   3 - skSway * 0.65, 0, 0, 0.12);
+    setBoneWorldDelta('Skirt_L', 0, 0,  2.5 + skSway + turnBias * 0.35, 0.12);
+    setBoneWorldDelta('Skirt_R', 0, 0, -2.5 + skSway + turnBias * 0.30, 0.12);
+
+    const tw1 = Math.sin(t * 1.8) * 10 * phys;
+    const tw2 = Math.sin(t * 1.8 - 1.0) * 15 * phys;
+    setBoneWorldDelta('Tentacle_U_L1', tw1 * 0.4, tw1 * 0.55, tw1 * 0.65, 0.12);
+    setBoneWorldDelta('Tentacle_U_L2', tw2 * 0.5, tw2 * 0.65, tw2 * 0.75, 0.10);
+    setBoneWorldDelta('Tentacle_U_R1', -tw1 * 0.4, -tw1 * 0.55, -tw1 * 0.65, 0.12);
+    setBoneWorldDelta('Tentacle_U_R2', -tw2 * 0.5, -tw2 * 0.65, -tw2 * 0.75, 0.10);
+    setBoneWorldDelta('Tentacle_L_L1', -tw1 * 0.3, tw1 * 0.45, -tw1 * 0.55, 0.12);
+    setBoneWorldDelta('Tentacle_L_L2', -tw2 * 0.4, tw2 * 0.55, -tw2 * 0.65, 0.10);
+    setBoneWorldDelta('Tentacle_L_R1', tw1 * 0.3, -tw1 * 0.45, tw1 * 0.55, 0.12);
+    setBoneWorldDelta('Tentacle_L_R2', tw2 * 0.4, -tw2 * 0.55, tw2 * 0.65, 0.10);
+
+    applyMorphs(t, dt);
+  }
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

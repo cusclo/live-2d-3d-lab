@@ -1,0 +1,38 @@
+{
+  "tiles": [
+    [
+      "Cel Front",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/cel_front.png"
+    ],
+    [
+      "Cel Profile R",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/cel_profile_r.png"
+    ],
+    [
+      "Cel Back",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/cel_back.png"
+    ],
+    [
+      "Cel 3/4",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/cel_34.png"
+    ],
+    [
+      "Clay Front",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/clay_front.png"
+    ],
+    [
+      "Clay Profile R",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/clay_profile_r.png"
+    ],
+    [
+      "Clay Back",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/clay_back.png"
+    ],
+    [
+      "Clay 3/4",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4/clay_34.png"
+    ]
+  ],
+  "out": "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v4_full_4view.png",
+  "cols": 4
+}

@@ -1,0 +1,54 @@
+{
+  "tiles": [
+    [
+      "Corset & Sleeves 3/4 (Cel)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_corset__sleeves_34_cel.png"
+    ],
+    [
+      "Corset & Sleeves 3/4 (Clay)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_corset__sleeves_34_clay.png"
+    ],
+    [
+      "Sleeve Diamond Profile",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_sleeve_diamond_profile.png"
+    ],
+    [
+      "Back Corset & Waist (Cel)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_back_corset__waist_cel.png"
+    ],
+    [
+      "Hand & Lace Mitt Close (Cel)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_hand__lace_mitt_close_cel.png"
+    ],
+    [
+      "Hand & Lace Mitt Close (Clay)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_hand__lace_mitt_close_clay.png"
+    ],
+    [
+      "Waist Bow & Skirt 3/4 (Cel)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_waist_bow__skirt_34_cel.png"
+    ],
+    [
+      "Skirt Drapery Front (Clay)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_skirt_drapery_front_clay.png"
+    ],
+    [
+      "Boots 3/4 Close (Cel)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_boots_34_close_cel.png"
+    ],
+    [
+      "Boots Profile Close (Clay)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_boots_profile_close_clay.png"
+    ],
+    [
+      "Legs & Boots Front (Clay)",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_legs__boots_front_clay.png"
+    ],
+    [
+      "Tentacles & Suckers 3/4",
+      "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1/cu_tentacles__suckers_34.png"
+    ]
+  ],
+  "out": "/Users/niuxinxin/code/live2d/blender_char/renders/outfit_polish/v1_closeups.png",
+  "cols": 4
+}

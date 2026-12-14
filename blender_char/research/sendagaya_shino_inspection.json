@@ -1,0 +1,157 @@
+{
+  "vrm_meta": {
+    "version": "",
+    "author": "",
+    "contactInformation": "",
+    "reference": "",
+    "title": "Sendagaya Shino",
+    "texture": 29,
+    "allowedUserName": "Everyone",
+    "violentUssageName": "Allow",
+    "sexualUssageName": "Allow",
+    "commercialUssageName": "Allow",
+    "otherPermissionUrl": "",
+    "licenseName": "CC0",
+    "otherLicenseUrl": ""
+  },
+  "meshes": [
+    {
+      "name": "Body",
+      "verts": 7796,
+      "polys": 11645,
+      "tris": 11645,
+      "poly_tris": 11645,
+      "poly_quads": 0,
+      "bbox_min": [
+        -0.6917,
+        -0.1528,
+        -0.0001
+      ],
+      "bbox_max": [
+        0.6923,
+        0.139,
+        1.6276
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "materials_poly_count": {
+        "F00_001_01_Body_00_SKIN": 7732,
+        "F00_001_01_Tops_01_CLOTH": 2065,
+        "F00_001_01_AccessoryNeck_01_CLOTH": 214,
+        "F00_001_01_Bottoms_01_CLOTH": 700,
+        "F00_001_01_Shoes_01_CLOTH": 540,
+        "F00_000_HairBack_00_HAIR": 394
+      },
+      "shape_key_count": 0,
+      "shape_keys_sample": [],
+      "vertex_group_count": 148
+    },
+    {
+      "name": "Face",
+      "verts": 2339,
+      "polys": 3150,
+      "tris": 3150,
+      "poly_tris": 3150,
+      "poly_quads": 0,
+      "bbox_min": [
+        -0.1084,
+        -0.0405,
+        1.3832
+      ],
+      "bbox_max": [
+        0.109,
+        0.108,
+        1.6164
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "materials_poly_count": {
+        "F00_000_00_FaceMouth_00_FACE": 496,
+        "F00_000_00_EyeWhite_00_EYE": 96,
+        "F00_000_00_FaceEyeline_00_FACE": 384,
+        "F00_000_00_FaceEyelash_00_FACE": 224,
+        "F00_000_00_FaceBrow_00_FACE": 160,
+        "F00_000_00_EyeIris_00_EYE": 192,
+        "F00_000_00_EyeHighlight_00_EYE": 192,
+        "F00_000_00_Face_00_SKIN": 1342,
+        "F00_000_00_EyeExtra_01_EYE": 64
+      },
+      "shape_key_count": 42,
+      "shape_keys_sample": [
+        "Basis",
+        "target_0",
+        "target_1",
+        "target_2",
+        "target_3",
+        "target_4",
+        "target_5",
+        "target_6",
+        "target_7",
+        "target_8",
+        "target_9",
+        "target_10",
+        "target_11",
+        "target_12",
+        "target_13"
+      ],
+      "vertex_group_count": 148
+    },
+    {
+      "name": "Hair001",
+      "verts": 12832,
+      "polys": 16416,
+      "tris": 16416,
+      "poly_tris": 16416,
+      "poly_quads": 0,
+      "bbox_min": [
+        -0.1812,
+        -0.2014,
+        1.075
+      ],
+      "bbox_max": [
+        0.1956,
+        0.1117,
+        1.6451
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "materials_poly_count": {
+        "F00_000_Hair_00_HAIR_01": 16216,
+        "F00_000_Hair_00_HAIR_02": 200
+      },
+      "shape_key_count": 0,
+      "shape_keys_sample": [],
+      "vertex_group_count": 148
+    },
+    {
+      "name": "Icosphere",
+      "verts": 42,
+      "polys": 80,
+      "tris": 80,
+      "poly_tris": 80,
+      "poly_quads": 0,
+      "bbox_min": [
+        -0.9511,
+        -1.0,
+        -1.0
+      ],
+      "bbox_max": [
+        0.9511,
+        1.0,
+        1.0
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "materials_poly_count": {
+        "None": 80
+      },
+      "shape_key_count": 0,
+      "shape_keys_sample": [],
+      "vertex_group_count": 0
+    }
+  ]
+}

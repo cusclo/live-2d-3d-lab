@@ -2,6 +2,16 @@
 
 基于「原画自动注册布局（P0） + 局部解剖拆层与手绘触手展开（P1–P5） + WebGL2 二次元动画引擎（P6）」打造的离线单文件 2.5D Live2D 角色工作台。
 
+## 在线访问（GitHub Pages）
+
+- 工作台导航：<https://cusclo.github.io/live-2d-3d-lab/>
+- 2D Starry Gothic：<https://cusclo.github.io/live-2d-3d-lab/starry_live2d_real.html>
+- 2D Crimson Moon Vampire：<https://cusclo.github.io/live-2d-3d-lab/vampire_live2d_real.html>
+- 2D Sakura：<https://cusclo.github.io/live-2d-3d-lab/sakura_live2d_real.html>
+- 3D Starry Anime Studio：<https://cusclo.github.io/live-2d-3d-lab/starry_3d_studio.html>
+
+> 3D 页面所需 Three.js 已随仓库本地化至 `vendor/three/`，页面通过 importmap 引用，无需外网 CDN。
+
 ## 快速开始
 
 ### 1. 直接体验（零依赖离线单文件）

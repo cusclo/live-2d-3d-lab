@@ -1,14 +1,46 @@
-# Starry Gothic Live2D 2.5D Studio (v5 Anatomy)
+# Live Lab · Starry 星夜咏叹调
+
+打开首页可以直接操控 Starry 的 3D 舞台。顶部的 Live2D 入口收录三个独立的 2D 工作台。原来的四个页面地址仍然可用。
+
+## 3D 舞台
+
+- 点击「观看演出」播放 22 秒实时运镜。也可通过「镜头」面板开始。按 Esc、点击退出或拖动角色可结束演出。
+- 拖动环绕，滚轮缩放。按住 Shift 或使用右键拖动来调整高度。手机支持单指旋转和双指缩放、平移。双击或按 R 恢复主镜头。
+- 点击角色的脸会眨眼。在「摘星」动作下，点击掌心星盘会触发星光。音乐默认关闭，点音符开启。
+- 右侧可切换镜头、表情、场景、材质及参数。「模型」中可查看骨骼、白模、线框与四幅原画。原画面板可以拖动标题栏。
+- 按 H 隐藏或显示界面。拍照导出当前画布的 PNG，照片中不含操作栏。
+
+### 本地运行
+
+在仓库根目录执行 `python3 -m http.server 8765 --bind 127.0.0.1`，打开 <http://127.0.0.1:8765/>。需要支持 WebGL 2 的浏览器。Pages 使用随仓库提供的 Three.js 和相对路径，无需部署构建工具。
+
+独立 HTML 导出可选。安装打包工具后执行以下命令，生成的 `Starry.html` 包含三个 2D 工作台，可以直接打开。
+
+```sh
+npm install --no-save --package-lock=false esbuild@0.28.2
+node tools/standalone.mjs Starry.html
+```
+
+### 角色与资源
+
+- 底模来自本仓库已有的混元 3D 2.1 Starry 资产。使用 `python3 tools/pack-figure.py` 从 `starry_3d_clean.glb` 提取位置、UV、索引，生成 `figure.bin`。顶点顺序必须与 `starry_3d_rig.bin` 和 `starry_3d_meta.json` 一致。
+- 角色使用 `starry_albedo_hd.webp`。高清面部纹理 `portrait.webp` 取自 `assets/raw/character_full.png` 左上角 (520, 0) 起的 660 × 600 区域，无损编码。面部表情由局部纹理采样与着色器绘制，侧面精度受原始资产限制。
+- `src/nocturne/character.js` 负责 16 骨骼蒙皮、局部塑形、动作和表情，`refine.js` 对网格曲面及权重插值。`details.js` 添加随姿势更新的手臂、手指、袖口、发束与星链。原模型手臂在着色时裁去，面板统计包含被裁区域和隐藏饰品。
+- `celestial.js` 负责星盘、星尘与舞台。`tour.js` 定义运镜关键帧。
+- 远景 `assets/3d/nocturne.webp` 为生成式插画。星盘、粒子、光影与人物在浏览器实时渲染。角色运动使用骨骼与程序化形变，复杂姿势的衣发可能局部相交。
+- `index.html` 与 `starry_3d_studio.html` 使用同一套入口模块。三个 2D 单文件继续独立运行。
+
+## Starry Gothic Live2D 2.5D Studio (v5 Anatomy)
 
 基于「原画自动注册布局（P0） + 局部解剖拆层与手绘触手展开（P1–P5） + WebGL2 二次元动画引擎（P6）」打造的离线单文件 2.5D Live2D 角色工作台。
 
-## 在线访问（GitHub Pages）
+## GitHub Pages 路径
 
 - 工作台导航：<https://cusclo.github.io/live-2d-3d-lab/>
 - 2D Starry Gothic：<https://cusclo.github.io/live-2d-3d-lab/starry_live2d_real.html>
 - 2D Crimson Moon Vampire：<https://cusclo.github.io/live-2d-3d-lab/vampire_live2d_real.html>
 - 2D Sakura：<https://cusclo.github.io/live-2d-3d-lab/sakura_live2d_real.html>
-- 3D Starry Anime Studio：<https://cusclo.github.io/live-2d-3d-lab/starry_3d_studio.html>
+- 3D Starry 星夜咏叹调：<https://cusclo.github.io/live-2d-3d-lab/starry_3d_studio.html>
 
 > 3D 页面所需 Three.js 已随仓库本地化至 `vendor/three/`，页面通过 importmap 引用，无需外网 CDN。
 

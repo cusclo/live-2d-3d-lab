@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Frost Arc IV · 3D 播放器</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    small a {
+      pointer-events: auto;
+      text-decoration: none;
+      color: inherit;
+      padding: 8px 0;
+    }
+    @media (max-width: 400px) {
+      #full {
+        display: none;
+      }
+      #clip {
+        max-width: 46px;
+      }
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #172e48;
+      font:
+        14px system-ui,
+        sans-serif;
+      background: radial-gradient(
+        ellipse at 53% 40%,
+        #fff 0%,
+        #eaf4fc 53%,
+        #c4d9ee
+      );
+      height: 100dvh;
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+    }
+    header,
+    footer,
+    aside,
+    #msg {
+      position: absolute;
+    }
+    header {
+      top: 5%;
+      left: 4%;
+      pointer-events: none;
+    }
+    small {
+      font: bold 11px monospace;
+      letter-spacing: 2px;
+      color: #416996;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    small:before {
+      content: '';
+      width: 23px;
+      height: 3px;
+      background: #347cf1;
+    }
+    h1 {
+      font: 600 clamp(26px, 3.7vw, 66px) Arial;
+      letter-spacing: -0.055em;
+      margin: 12px 0 6px;
+      max-width: 50vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #info {
+      color: #546d86;
+      font-size: 12px;
+    }
+    button,
+    select {
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      background: transparent;
+      border-radius: 12px;
+      height: 40px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    button:hover,
+    select:hover,
+    button.on {
+      background: #ddecff;
+      color: #125ecd;
+    }
+    svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+    aside,
+    section,
+    #open,
+    #msg {
+      background: #ffffffcf;
+      border: 1px solid white;
+      box-shadow: 0 8px 32px #23477616;
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+    }
+    aside {
+      right: 4%;
+      top: 46%;
+      transform: translateY(-50%);
+      padding: 5px;
+      display: grid;
+      gap: 4px;
+    }
+    #open {
+      position: absolute;
+      top: 5%;
+      right: 4%;
+      padding: 0 16px;
+      border-radius: 13px;
+    }
+    footer {
+      bottom: 3%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(730px, 94%);
+      text-align: center;
+    }
+    section {
+      display: flex;
+      padding: 12px;
+      align-items: center;
+      gap: 7px;
+    }
+    #play {
+      background: #2268e8;
+      color: white;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      flex: none;
+    }
+    input {
+      min-width: 30px;
+      flex: 1;
+      accent-color: #2268e8;
+      cursor: pointer;
+    }
+    output {
+      font: 12px monospace;
+      white-space: nowrap;
+    }
+    select {
+      max-width: 110px;
+      font-size: 13px;
+      padding: 0 3px;
+    }
+    p {
+      color: #526c86;
+      font-size: 12px;
+      margin: 12px 0 0;
+    }
+    #msg {
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 18px 24px;
+      text-align: center;
+    }
+    body.dark {
+      background: radial-gradient(ellipse, #405370, #0b1425);
+    }
+    .dark header,
+    .dark p,
+    .dark small,
+    .dark #info {
+      color: white;
+    }
+    @media (max-width: 620px), (max-height: 560px) {
+      p,
+      #start,
+      #loop {
+        display: none;
+      }
+      section {
+        padding: 6px;
+        gap: 2px;
+      }
+      aside {
+        right: 2%;
+        padding: 2px;
+      }
+      aside button {
+        padding: 0 6px;
+        height: 34px;
+      }
+      header,
+      #open {
+        top: 3%;
+      }
+      h1 {
+        margin: 5px 0;
+      }
+      output {
+        font-size: 10px;
+      }
+      #play {
+        width: 36px;
+        height: 36px;
+      }
+      #full {
+        padding: 5px;
+      }
+      #clip {
+        max-width: 62px;
+      }
+    }
+  </style>
+  <canvas></canvas>
+  <header>
+    <small><a href="./">← LIVE LAB</a></small>
+    <h1 id="name">Frost Arc IV</h1>
+    <div id="info">GLB · 3D 动画</div>
+  </header>
+  <input hidden type="file" multiple id="files" /><button id="open">
+    打开模型
+  </button>
+  <aside>
+    <button
+      id="wide"
+      title="切换全景 / 跟随"
+      style="font-size: 12px; padding: 0"
+    >
+      全景</button
+    ><button id="reset" title="重置视角"></button
+    ><button id="side" title="侧视图"></button
+    ><button id="spin" title="环绕查看"></button
+    ><button id="dark" title="切换背景"></button>
+  </aside>
+  <footer>
+    <section>
+      <button id="play" title="播放 / 暂停（空格）"></button
+      ><button id="start" title="回到开头"></button
+      ><input
+        id="seek"
+        aria-label="播放进度"
+        type="range"
+        min="0"
+        max="1"
+        value="0"
+        step="any"
+      /><output id="time"></output
+      ><select hidden id="clip" aria-label="动画"></select
+      ><select id="rate" aria-label="倍速">
+        <option>0.25×</option>
+        <option>0.5×</option>
+        <option selected>1×</option>
+        <option>1.5×</option>
+        <option>2×</option></select
+      ><button class="on" id="loop" title="循环播放"></button
+      ><button id="full" title="全屏"></button>
+    </section>
+    <p>
+      拖动旋转　·　滚轮缩放　·　右键平移　·　空格播放或暂停　·　拖入 GLB / glTF
+      更换模型
+    </p>
+  </footer>
+  <div id="msg">正在载入模型…</div>
+  <script type="module" src="./src/frost.js"></script>
+</html>

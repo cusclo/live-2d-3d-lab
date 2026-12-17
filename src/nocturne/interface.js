@@ -59,7 +59,7 @@ export function controls(s,dispatch){
   $('hud').innerHTML=`
     <header>
       <div class="brand">${mark}<span>Live Lab</span></div>
-      <nav class="tabs" aria-label="作品类型"><button id="three" aria-current="page">3D 舞台</button><button id="two">Live2D</button></nav>
+      <nav class="tabs" aria-label="作品类型"><button id="three" aria-current="page">3D 舞台</button>${globalThis.embeddedStarryAssets ? '' : '<a href="./frost-arc-iv.html">Frost Arc IV</a>'}<button id="two">Live2D</button></nav>
       <div class="actions">
         ${button('music','播放音乐','mute')}
         ${button('hide','隐藏界面 (H)','hide')}
